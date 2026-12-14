@@ -32,11 +32,18 @@ export function priceFor(model: string, promptTokens: number): Price | null {
   return "threshold" in p ? (promptTokens > p.threshold ? p.high : p.low) : p;
 }
 
+/**
+ * Pesquisa web da Anthropic: US$ 10 por 1.000 buscas, além dos tokens.
+ * Fonte: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool (consultado em 14/12/2026).
+ */
+export const WEB_SEARCH_USD_PER_REQUEST = 0.01;
+
 /** Custo em micro-dólares, ou null se o preço do modelo for desconhecido. */
 export function costUsdMicros(model: string, u: Usage): number | null {
   const prompt = u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens;
   const p = priceFor(model, prompt);
   if (!p) return null;
-  const usd = (u.inputTokens * p.input + u.outputTokens * p.output + u.cacheWriteTokens * (p.cacheWrite ?? p.input) + u.cacheReadTokens * (p.cacheRead ?? p.input)) / 1_000_000;
+  const usd = (u.inputTokens * p.input + u.outputTokens * p.output + u.cacheWriteTokens * (p.cacheWrite ?? p.input) + u.cacheReadTokens * (p.cacheRead ?? p.input)) / 1_000_000
+    + (u.webSearchRequests ?? 0) * WEB_SEARCH_USD_PER_REQUEST;
   return Math.round(usd * 1_000_000);
 }

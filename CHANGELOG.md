@@ -2,6 +2,19 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.0] — 2026-12-14 — operação comercial
+### Adicionado
+- **Importar prospecção** (`/comercial/importar`, exige `crm.edit` e `clients.create`): planilha CSV/Excel em que cada linha vira lead com oportunidade na etapa "Lead identificado", responsável (quem importa), próxima ação e data. Colunas reconhecidas pelo nome (Empresa, Segmento, Cidade, Site, Gatilho, Oferta, Argumento, Frentes, Potencial, Prioridade, Próxima ação, Data, Fonte). Conferência antes de gravar; empresa existente é reaproveitada e nunca sobrescrita; oportunidade aberta com o mesmo título é pulada; cada linha é gravada isoladamente. Gatilho, oferta, argumento e fonte ficam no histórico da oportunidade ("Qualificação da prospecção"). Nomes de pessoas não são importados. Planilha-modelo em `/comercial/importar/modelo`.
+- **Resultados comerciais** (`/comercial/resultados`): seis etapas medidas separadamente no mês (fuso de São Paulo) — atividade registrada (com as tarefas concluídas pelos agentes), oportunidades abertas, propostas enviadas, em negociação, contratos fechados e dinheiro recebido. Registros automáticos (etapa, proposta, importação) não contam como atividade. Valores só para quem tem `dashboard.view_financial`.
+- **Recebimentos** (`opportunity_receipts`): na oportunidade fechada, quem tem `finance.edit` registra o valor e a data em que o dinheiro entrou. É a única fonte de "dinheiro recebido": contrato fechado não é tratado como pago.
+- **Metas do mês** (definidas por quem tem `company.manage`): novas oportunidades, propostas, contratos, valor fechado e recebido. Sem meta, o painel diz "Meta não definida".
+- **Rotinas dos agentes** (automações de nível 2, categoria Agentes): Agente Comercial nos dias úteis às 8h (ações vencidas ou de hoje viram follow-ups preparados para aprovação), qualificação semanal de leads (segunda, 9h), pautas de conteúdo da semana pelo Agente de Marketing (segunda, 8h30) e relatório comercial do mês pelo Agente de BI (dia 1, 8h). Só criam tarefa quando há trabalho real, nunca duas abertas da mesma rotina, com a direção como mandante; não rodam com IA ausente ou pausada nem com agentes pausados.
+- **Pesquisa web dos agentes**: ferramenta de servidor da Anthropic (`web_search_20250305`, até 3 buscas por chamada, ajustável por `AGENTS_WEB_SEARCH_MAX_USES`) para o Agente Comercial e o de Inteligência de Mercado. Desligada por padrão; liga em Configurações › Sistema e precisa estar habilitada no Console da Anthropic. As fontes citadas ficam junto do texto; o custo das buscas (US$ 10 por 1.000) entra no limite mensal de IA. Se a organização recusar, a chamada é refeita sem pesquisa e a tarefa registra o aviso.
+- Menu "Resultados comerciais"; botões "Resultados" e "Importar leads" no funil.
+- Migração `0005_operacao_comercial` (só acrescenta a tabela `opportunity_receipts`).
+### Testes
+- `tests/integration/operacao-comercial.test.ts` (12 cenários) e E2E `tests/e2e/operacao-comercial.spec.ts`.
+
 ## [0.6.0] — 2026-12-14 — núcleo da empresa autônoma
 ### Adicionado
 - **Estrutura da empresa**: 22 departamentos com missão e área do organograma (os 8 originais mantêm o slug) e 23 cargos de agente, cada um com departamento, superior, responsabilidades, ferramentas e situação real: operacional (6), limitado (11, o módulo principal do departamento ainda não existe) ou vaga planejada (6, sem ferramentas, não recebe tarefas). Definições no código (`server/ai/agents/definitions.ts`, `server/agents/org.ts`), sincronizadas no banco pelo `npm run setup`.

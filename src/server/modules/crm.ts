@@ -77,7 +77,7 @@ export const opportunityInput = z.object({
   nextActionDate: optDate,
 });
 
-export async function createOpportunity(tx: Tx, actor: Actor, raw: z.input<typeof opportunityInput>, via: "manual" | "jarvis" = "manual") {
+export async function createOpportunity(tx: Tx, actor: Actor, raw: z.input<typeof opportunityInput>, via: "manual" | "jarvis" | "import" = "manual") {
   assertCan(actor, "crm.edit");
   const input = opportunityInput.parse(raw);
   const [company] = await tx.select().from(companies).where(and(eq(companies.id, input.companyId), isNull(companies.deletedAt)));

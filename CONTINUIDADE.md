@@ -1,12 +1,13 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 14/12/2026 · **Versão:** 0.6.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 14/12/2026 · **Versão:** 0.7.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
 ## 1. Estado atual
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
+- A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
 - Diagnóstico completo e plano de 14 fases: documento "Bluemotion Autonomous Company — diagnóstico e plano" (entregue junto com esta versão).
 
 ## 1.1 Produção (14/12/2026)
@@ -14,7 +15,13 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - **Serviços:** `web` (Dockerfile, pré-deploy `npm run setup`, verificação `/api/health`), `worker` (`npm run worker`, variáveis por referência ao `web`) e `Postgres` (volume de 500 MB).
 - **Código:** GitHub `bluemotiongroup/Bluemotion-Group`, branch `main` (deploy automático; mudanças só em documentação não disparam deploy).
 - **Banco novo, sem dados:** administrador inicial `agnaldo.aluiz@gmail.com`; a senha inicial está no log do pré-deploy do primeiro deploy do `web`.
-- **Faltam:** `ANTHROPIC_API_KEY` (nova) no `web` e redeploy do `worker`; `ENCRYPTION_KEY` antes de conectar o Microsoft 365; repositório privado.
+- `ANTHROPIC_API_KEY` definida pelo proprietário no `web` (o `worker` herda por referência); o Jarvis respondeu e a primeira tarefa de agente (BI) terminou como concluída em 14/12.
+- **Faltam:** `ENCRYPTION_KEY` antes de conectar o Microsoft 365; repositório privado; trocar a senha inicial.
+
+## 1.2 Ciclo 1 da operação comercial (14/12/2026)
+- Documento do ciclo: "Bluemotion — ciclo 1 da operação comercial" (lista de 14 empresas da RMC com fonte pública, ofertas, monetização, calendário, roteiros, propostas, plano de prospecção, rotinas e metas).
+- A lista de prospecção é entregue como planilha para a tela Importar prospecção; ela **não** fica no repositório (que ainda é público).
+- O que continua com a direção: aprovar e enviar todo contato externo, definir preços e metas, ligar a pesquisa web (Configurações › Sistema) depois de habilitá-la no Console da Anthropic, registrar recebimentos.
 - O sistema anterior (bluemotionos-production.up.railway.app) continua em outra conta da Railway, com os dados antigos.
 
 ## 2. Arquivos novos
@@ -57,7 +64,11 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - Ao final: typecheck ok, **89/89** testes, **6/6** E2E, build ok, worker executado contra o banco de teste (passagem pela fila registrada).
 - Os agentes foram testados com **provedor roteirizado**; o modelo real não foi chamado (sem chave neste ambiente).
 
+- 0.7.0: typecheck ok, **101/101** testes (12 novos em `operacao-comercial.test.ts`), **7/7** E2E (novo: `operacao-comercial.spec.ts`), build ok.
+
 ## 5. Problemas conhecidos
+- Pesquisa web dos agentes testada com respostas simuladas da API; a busca real depende de habilitar no Console da Anthropic.
+- "Em negociação" usa as etapas `em_negociacao` e `negociacao_final`; etapas criadas pelo usuário com outro nome não entram nessa contagem.
 - Comportamento real dos agentes com o modelo ainda não medido.
 - SheetJS 0.18.5 com alerta conhecido (contido; ver `docs/SECURITY.md`).
 - Limite de requisições em memória (vale para uma instância).
@@ -65,18 +76,18 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O valor padrão do limite de IA no código é US$ 150; o `.env.example` usa US$ 100, como recomenda `docs/CUSTOS.md`.
 
 ## 6. Dependências do proprietário (bloqueiam a validação real)
-1. Trocar a chave da Anthropic exposta e definir `ANTHROPIC_API_KEY` em homologação/produção.
+1. Revogar a chave da Anthropic colada no chat em 14/12 (a de produção foi definida direto na Railway).
 2. Tornar o repositório privado.
-3. Criar o serviço worker na Railway (`npm run worker`).
+3. Habilitar a pesquisa web no Console da Anthropic, se quiser prospecção automática pela internet.
 4. Decidir: integrar ou absorver a plataforma de fornecedores e pagamentos; CNPJ que fatura.
 5. Registrar o app no Entra ID (Microsoft 365).
 6. Aprovar o limite mensal de IA incluindo os agentes autônomos.
 
 ## 7. Próximas tarefas (em ordem)
 1. **Homologação com IA real:** rodar "Jarvis, precisamos aumentar o faturamento em 30%" e 10 tarefas por departamento; medir custo por tarefa, taxa de sucesso, autonomia real e qualidade; ajustar instruções e tetos.
-2. **Fase 5:** metas e KPIs por departamento (tabela de metas + cálculo pelo banco), relatórios diário/semanal/mensal escritos pelo Jarvis (automação que cria tarefa para o agente de BI e entrega ao proprietário).
+2. **Fase 5 (parte feita na 0.7.0):** metas comerciais do mês e relatório mensal do Agente de BI já existem; faltam metas dos demais departamentos e o relatório semanal.
 3. **Eventos de domínio:** "proposta aceita" cria tarefa de onboarding para Atendimento e de planejamento para a frente do projeto, sem comando.
-4. **Fase 6:** importação de leads (reaproveitar o motor de importação), qualificação por pontuação, cadência de follow-up, proposta com identidade visual e opções.
+4. **Fase 6 (parte feita na 0.7.0):** importação de leads e rotina de follow-up existem; faltam pontuação de leads, envio por WhatsApp/e-mail oficial com aprovação e proposta com identidade visual.
 5. **Fase 9 antes da 7:** patrimônio e reservas (dão ferramentas a Eventos e Audiovisual e preenchem a vaga de Patrimônio).
 6. **Fase 8:** depois da decisão sobre a plataforma de fornecedores.
 
@@ -84,10 +95,10 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 ```bash
 cp .env.example .env    # preencha DATABASE_URL, ENCRYPTION_KEY, BOOTSTRAP_ADMIN_*
 npm ci
-npm run setup           # migrações 0000–0004, estrutura da empresa, permissões novas
+npm run setup           # migrações 0000–0005, estrutura da empresa, permissões e automações novas
 npm run dev             # telas; Empresa em /empresa, 3D em /empresa/escritorio
 npm run worker          # fila dos agentes e automações
-npm test                # 89 testes (PostgreSQL local, banco bluemotion_test)
+npm test                # 101 testes (PostgreSQL local, banco bluemotion_test)
 npm run build && PW_CHROME_PATH=/usr/bin/google-chrome npm run test:e2e
 ```
 Regras para continuar: nada de dados inventados; agente novo só com ferramentas reais (senão, vaga planejada); toda ação nova com nível na matriz; teste de integração para cada regra nova; atualizar CHANGELOG, STATUS e este arquivo ao fim da sessão.

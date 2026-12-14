@@ -19,6 +19,8 @@ import { TERMINAL, notifyRootFinished, resumeParentIfReady, type AgentTask } fro
 
 export const RUNTIME_VERSION = "2026-12-14.1";
 export const AGENTS_PAUSED_KEY = SETTING_KEYS.agentsPaused;
+/** Agentes que podem pesquisar na web quando a direção liga a opção (prospecção e inteligência de mercado). */
+export const WEB_SEARCH_AGENTS = ["comercial", "mercado"];
 export const LAST_DISPATCH_KEY = "agents.last_dispatch";
 const MAX_STEPS = 8;
 /** Falhas seguidas que pausam um agente automaticamente. */
@@ -142,10 +144,15 @@ export async function runClaimedTask(t: AgentTask): Promise<RunOutcome> {
     const tools = toolsForActor(actor, allowList).map(toSpec);
     const system = await systemPrompt(db, def, agentRow.autonomyCeiling, req.name);
     const messages: Msg[] = [{ role: "user", content: [{ type: "text", text: await taskContext(db, t, req.name) }] }];
+    const webSearch = WEB_SEARCH_AGENTS.includes(agentRow.key) && (await getSetting<boolean>(db, SETTING_KEYS.agentsWebSearch, false))
+      ? { maxUses: Math.max(1, Math.min(10, Number(process.env.AGENTS_WEB_SEARCH_MAX_USES ?? 3))) } : undefined;
     let reply: string | null = null;
     for (let i = 0; i < MAX_STEPS && reply === null; i++) {
       if (await isAiPaused(db)) throw new AiUnavailableError("O Jarvis e os agentes foram pausados durante a execução.", "paused");
-      const res = await callModel({ task: def.task, actor, agentKey: agentRow.key, agentTaskId: t.id, request: { system, messages, tools, maxTokens: 3000 } });
+      const res = await callModel({ task: def.task, actor, agentKey: agentRow.key, agentTaskId: t.id, request: { system, messages, tools, maxTokens: 3000, webSearch } });
+      for (const notice of res.notices ?? []) {
+        await db.insert(agentMessages).values({ taskId: t.id, kind: "info", fromAgentKey: agentRow.key, toAgentKey: "owner", body: notice.slice(0, 2000) });
+      }
       messages.push({ role: "assistant", content: res.content });
       const calls = res.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
       if (res.stopReason !== "tool_use" || !calls.length) { reply = textOf(res.content) || "(o agente não retornou texto)"; break; }

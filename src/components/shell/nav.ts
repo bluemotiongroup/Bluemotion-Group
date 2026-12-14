@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { href: "/empresa", label: "Empresa", icon: "network", perm: "company.view" },
   { href: "/empresa/escritorio", label: "Escritório 3D", icon: "box", perm: "company.view" },
   { href: "/comercial", label: "Comercial", icon: "kanban", perm: "crm.view" },
+  { href: "/comercial/resultados", label: "Resultados comerciais", icon: "chart", perm: "crm.view" },
   { href: "/clientes", label: "Clientes", icon: "building", perm: "clients.view" },
   { href: "/propostas", label: "Propostas", icon: "file", perm: "proposals.view" },
   { href: "/projetos", label: "Projetos", icon: "folder", perm: "projects.view" },

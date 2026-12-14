@@ -11,8 +11,11 @@ import { Badge, ButtonLink, KeyValues, Panel } from "@/components/ui";
 import { ActionButton, SelectAction } from "@/components/forms";
 import { ACTIVITY_TYPES, BUSINESS_LINES, PROPOSAL_STATUS, formatBRL, formatDate, formatDateTime } from "@/lib/format";
 import { ActivityForm } from "../../clientes/[id]/forms";
-import { deleteOpportunityAction, moveOpportunityAction } from "../actions";
+import { deleteOpportunityAction, moveOpportunityAction, removeReceiptAction } from "../actions";
 import { LostButton } from "./LostButton";
+import { ReceiptForm } from "./ReceiptForm";
+import { listReceipts } from "@/server/modules/commercial-results";
+import { todayISO } from "@/lib/format";
 
 export const metadata = { title: "Oportunidade" };
 
@@ -21,11 +24,13 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const db = getDb();
   const o = await getOpportunity(db, actor, id);
-  const [stages, props, contactRows] = await Promise.all([
+  const [stages, props, contactRows, receipts] = await Promise.all([
     listStages(db),
     can(actor, "proposals.view") ? listProposals(db, actor, { opportunityId: id }) : Promise.resolve([]),
     db.select({ id: contacts.id, name: contacts.name }).from(contacts).where(and(eq(contacts.companyId, o.company.id), isNull(contacts.deletedAt))),
+    listReceipts(db, actor, id),
   ]);
+  const canReceive = can(actor, "finance.edit");
   const opp = o.opportunity;
   const editable = can(actor, "crm.edit");
   const lostStage = stages.find((s) => s.kind === "lost");
@@ -108,6 +113,22 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
                   </li>
                 ))}</ul>
               )}
+            </Panel>
+          )}
+          {o.stage.kind === "won" && (receipts !== null || canReceive) && (
+            <Panel title="Dinheiro recebido">
+              {receipts && receipts.length > 0 ? (
+                <ul className="mb-4 space-y-2 text-sm">
+                  {receipts.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3">
+                      <span><b className="tabular">{formatBRL(r.amountCents)}</b> em {formatDate(r.receivedOn)}{r.note && ` · ${r.note}`}{r.createdBy && <span className="text-ink-3"> · {r.createdBy}</span>}</span>
+                      {canReceive && <ActionButton variant="ghost" action={removeReceiptAction.bind(null, r.id, opp.id)} confirm="Remover este recebimento? O registro fica na auditoria.">Remover</ActionButton>}
+                    </li>
+                  ))}
+                  <li className="border-t border-line pt-2 text-[13px] text-ink-2">Total recebido: <b className="tabular">{formatBRL(receipts.reduce((a, r) => a + r.amountCents, 0))}</b></li>
+                </ul>
+              ) : <p className="mb-4 text-sm text-ink-2">Nenhum recebimento registrado. Contrato fechado só conta como dinheiro recebido depois de registrado aqui.</p>}
+              {canReceive && <ReceiptForm opportunityId={opp.id} today={todayISO()} />}
             </Panel>
           )}
           {can(actor, "crm.delete") && (

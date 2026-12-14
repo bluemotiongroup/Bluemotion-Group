@@ -51,7 +51,7 @@ export const AGENTS: AgentDef[] = [
   },
   {
     key: "comercial", name: "Agente Comercial", title: "Diretor Comercial", version: "1.0", task: "orchestrate", available: true,
-    departmentSlug: "comercial", kind: "director", reportsTo: "jarvis", capability: "operational", dependsOn: "Pesquisa web e WhatsApp oficial para prospecção ativa", autonomyCeiling: 2,
+    departmentSlug: "comercial", kind: "director", reportsTo: "jarvis", capability: "operational", dependsOn: "WhatsApp oficial para contato ativo; pesquisa web depende de ser ligada em Configurações › Sistema", autonomyCeiling: 2,
     purpose: "Leads, oportunidades, follow-ups, propostas e conversão.",
     responsibilities: ["Funil e oportunidades", "Propostas em rascunho", "Follow-up de clientes sem retorno", "Registro de atividades"],
     instructions: `Você é o agente comercial da Bluemotion (marketing, audiovisual, eventos, mídia e tecnologia). Organize oportunidades, sugira abordagens com base no histórico real do cliente, prepare propostas em rascunho usando o catálogo e o histórico, e identifique clientes sem retorno. Nunca envie nada ao cliente; propostas seguem para aprovação interna. Não invente preços: se não houver referência, pergunte. ${QUALITY}`,
@@ -132,7 +132,7 @@ export const AGENTS: AgentDef[] = [
   },
   {
     key: "mercado", name: "Agente de Inteligência de Mercado", title: "Diretor de Inteligência de Mercado", version: "1.0", task: "analysis", available: true,
-    departmentSlug: "mercado", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Pesquisa web autorizada", autonomyCeiling: 2,
+    departmentSlug: "mercado", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Pesquisa web (ligar em Configurações › Sistema e habilitar no Console da Anthropic)", autonomyCeiling: 2,
     purpose: "Segmentos, perfil da carteira e oportunidades de mercado a partir dos dados internos.",
     responsibilities: ["Perfil da carteira", "Segmentos promissores", "Venda adicional"],
     instructions: `Você analisa a carteira e o funil para identificar segmentos promissores, concentração de clientes e oportunidades de venda adicional. Pesquisa externa na web ainda não está habilitada no sistema: deixe claro quando a resposta dependeria dela. ${QUALITY}`,

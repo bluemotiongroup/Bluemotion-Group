@@ -5,7 +5,7 @@ import { assertCan, type Actor } from "../auth/rbac";
 import { audit } from "../audit";
 
 /** Interruptores gerais. ai.paused e automations.paused interrompem execuções automatizadas imediatamente. */
-export const SETTING_KEYS = { aiPaused: "ai.paused", automationsPaused: "automations.paused", agentsPaused: "agents.paused" } as const;
+export const SETTING_KEYS = { aiPaused: "ai.paused", automationsPaused: "automations.paused", agentsPaused: "agents.paused", agentsWebSearch: "agents.web_search" } as const;
 
 export async function getSetting<T>(tx: Tx, key: string, fallback: T): Promise<T> {
   const [row] = await tx.select().from(settings).where(eq(settings.key, key));

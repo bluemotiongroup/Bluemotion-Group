@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Gauge, Sparkles, KanbanSquare, Building2, FileText, FolderKanban, CheckSquare, ShieldCheck, Zap, Settings, Menu, X, FileUp, History, Network, Box } from "lucide-react";
+import { Gauge, Sparkles, KanbanSquare, Building2, FileText, FolderKanban, CheckSquare, ShieldCheck, Zap, Settings, Menu, X, FileUp, History, Network, Box, BarChart3 } from "lucide-react";
 import { cx } from "@/components/ui";
 import type { NavItem } from "./nav";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  gauge: Gauge, sparkles: Sparkles, kanban: KanbanSquare, building: Building2, file: FileText, folder: FolderKanban, check: CheckSquare, shield: ShieldCheck, zap: Zap, settings: Settings, upload: FileUp, history: History, network: Network, box: Box,
+  gauge: Gauge, sparkles: Sparkles, kanban: KanbanSquare, building: Building2, file: FileText, folder: FolderKanban, check: CheckSquare, shield: ShieldCheck, zap: Zap, settings: Settings, upload: FileUp, history: History, network: Network, box: Box, chart: BarChart3,
 };
 
 export function Sidebar({ items, upcoming, pendingApprovals }: { items: NavItem[]; upcoming: string[]; pendingApprovals: number }) {

@@ -60,3 +60,23 @@ export async function swapStagesAction(aId: string, aPos: number, bId: string, b
     revalidatePath("/", "layout");
   });
 }
+
+/** Registra dinheiro recebido de uma oportunidade fechada (alimenta "dinheiro recebido" nos resultados). */
+export async function addReceiptAction(opportunityId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (actor) => {
+    const { addReceipt } = await import("@/server/modules/commercial-results");
+    await getDb().transaction((tx) => addReceipt(tx, actor, requireId(opportunityId, "oportunidade"), formToObject(fd)));
+    revalidatePath(`/comercial/${opportunityId}`);
+    revalidatePath("/comercial/resultados");
+    return { ok: true, message: "Recebimento registrado." };
+  });
+}
+
+export async function removeReceiptAction(receiptId: string, opportunityId: string): Promise<ActionState> {
+  return runAction(async (actor) => {
+    const { removeReceipt } = await import("@/server/modules/commercial-results");
+    await getDb().transaction((tx) => removeReceipt(tx, actor, requireId(receiptId, "recebimento")));
+    revalidatePath(`/comercial/${opportunityId}`);
+    revalidatePath("/comercial/resultados");
+  });
+}

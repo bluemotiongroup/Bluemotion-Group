@@ -15,14 +15,14 @@ export default async function SystemSettings() {
   await requirePage("settings.manage");
   ensureToolsRegistered();
   const db = getDb();
-  const [aiPaused, autoPaused, agentsPaused] = await Promise.all([getSetting<boolean>(db, SETTING_KEYS.aiPaused, false), getSetting<boolean>(db, SETTING_KEYS.automationsPaused, false), getSetting<boolean>(db, SETTING_KEYS.agentsPaused, false)]);
+  const [aiPaused, autoPaused, agentsPaused, webSearch] = await Promise.all([getSetting<boolean>(db, SETTING_KEYS.aiPaused, false), getSetting<boolean>(db, SETTING_KEYS.automationsPaused, false), getSetting<boolean>(db, SETTING_KEYS.agentsPaused, false), getSetting<boolean>(db, SETTING_KEYS.agentsWebSearch, false)]);
   const st = aiStatus();
   const tools = allTools();
   return (
     <div className="space-y-6">
       <Panel title="Interruptores gerais">
-        <p className="mb-4 max-w-prose text-sm text-ink-2">Param imediatamente toda execução automatizada, sem precisar de deploy. Ficam registrados na auditoria.</p>
-        <Switches aiPaused={aiPaused} agentsPaused={agentsPaused} automationsPaused={autoPaused || process.env.AUTOMATIONS_PAUSED === "true"} envLocked={process.env.AUTOMATIONS_PAUSED === "true"} />
+        <p className="mb-4 max-w-prose text-sm text-ink-2">Param imediatamente toda execução automatizada, sem precisar de deploy. Ficam registrados na auditoria. A pesquisa web começa desligada.</p>
+        <Switches aiPaused={aiPaused} agentsPaused={agentsPaused} webSearch={webSearch} automationsPaused={autoPaused || process.env.AUTOMATIONS_PAUSED === "true"} envLocked={process.env.AUTOMATIONS_PAUSED === "true"} />
       </Panel>
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Provedor de IA">

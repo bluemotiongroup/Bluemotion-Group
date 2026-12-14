@@ -10,6 +10,7 @@ import { addDaysISO, formatBRL, todayISO } from "@/lib/format";
 import { audit } from "../audit";
 import { logger } from "../logger";
 import { NotFoundError } from "../errors";
+import { ROUTINE_HANDLERS } from "../agents/routines";
 
 type Result = { notificacoes: number; itens: number; detalhes?: unknown };
 type Handler = (tx: Tx, params: Record<string, unknown>) => Promise<Result>;
@@ -124,13 +125,16 @@ const handlers: Record<string, Handler> = {
     }
     return { notificacoes: n, itens: 1, detalhes: { resumo: body } };
   },
+
+  // Rotinas dos agentes (nível 2): criam tarefa na fila do agente só quando há trabalho real.
+  ...ROUTINE_HANDLERS,
 };
 
 export function hasHandler(key: string) { return key in handlers; }
 
 /**
  * Executa uma automação com registro completo (execução, status, resultado, erro).
- * Respeita o interruptor geral e a desativação individual. Nunca altera dados de negócio (nível 1).
+ * Respeita o interruptor geral e a desativação individual. Alertas (nível 1) só notificam; rotinas (nível 2) só enfileiram tarefas de agentes.
  */
 export async function runAutomation(key: string, trigger: "schedule" | "manual" | "test", actor?: Actor) {
   const db = getDb();

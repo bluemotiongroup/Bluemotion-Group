@@ -27,13 +27,15 @@ export default defineConfig({
   },
   projects: [
     // O Processo 1 começa conferindo a visão geral vazia (sem números inventados): roda primeiro, com o banco limpo.
-    { name: "desktop", testIgnore: ["voz/**", "importacao-*.spec.ts", "empresa.spec.ts"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", testIgnore: ["voz/**", "importacao-*.spec.ts", "empresa.spec.ts", "operacao-*.spec.ts"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "importacao", testMatch: ["importacao-*.spec.ts"], dependencies: ["desktop"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     // A empresa autônoma roda por último. WebGL no Chrome sem tela usa o SwiftShader (renderização por software).
     {
       name: "empresa", testMatch: ["empresa.spec.ts"], dependencies: ["importacao"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, launchOptions: { ...(process.env.PW_CHROME_PATH ? { executablePath: process.env.PW_CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] } },
     },
+    // Operação comercial (0.7.0): roda depois de tudo, com dados dos cenários anteriores no banco.
+    { name: "operacao", testMatch: ["operacao-*.spec.ts"], dependencies: ["empresa"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
     command: `npx next start -p ${PORT}`,

@@ -1,7 +1,9 @@
 /**
  * Catálogo das automações disponíveis. A lógica fica em runner.ts.
  * Nível de autonomia: 1 consultivo (só alerta/recomenda) · 2 preparatório · 3 execução autorizada · 4 supervisionada.
- * Todas as automações desta primeira versão são nível 1: identificam e notificam, sem alterar dados de negócio.
+ * As automações de alerta são nível 1: identificam e notificam, sem alterar dados de negócio.
+ * As rotinas dos agentes (categoria Agentes) são nível 2: colocam uma tarefa na fila de um agente quando há
+ * trabalho real a fazer; o agente prepara, e o que sai para fora da empresa passa pela aprovação da direção.
  */
 export const AUTOMATION_DEFINITIONS = [
   {
@@ -33,6 +35,26 @@ export const AUTOMATION_DEFINITIONS = [
     key: "direcao.resumo_diario", category: "Direção", name: "Resumo diário da operação",
     description: "Todas as manhãs prepara um resumo com dados reais (tarefas atrasadas, propostas aguardando, aprovações, projetos em risco) para a direção.",
     scheduleCron: "0 7 * * 1-5", params: {}, autonomyLevel: 1,
+  },
+  {
+    key: "agentes.comercial_diario", category: "Agentes", name: "Rotina diária do Agente Comercial",
+    description: "Dias úteis às 8h: se houver ações comerciais vencidas ou para hoje, o Agente Comercial prepara os follow-ups (rascunhos para aprovação) e propõe a próxima ação.",
+    scheduleCron: "0 8 * * 1-5", params: { max: 15 }, autonomyLevel: 2,
+  },
+  {
+    key: "agentes.qualificacao_semanal", category: "Agentes", name: "Qualificação semanal de leads",
+    description: "Segundas às 9h: se houver leads na etapa inicial do funil, o Agente Comercial confere gatilho, oferta, argumento e próxima ação de cada um.",
+    scheduleCron: "0 9 * * 1", params: { max: 20 }, autonomyLevel: 2,
+  },
+  {
+    key: "agentes.conteudo_semanal", category: "Agentes", name: "Pautas de conteúdo da semana",
+    description: "Segundas às 8h30: o Agente de Marketing prepara as pautas da semana para os canais da Bluemotion e as envia para aprovação.",
+    scheduleCron: "30 8 * * 1", params: {}, autonomyLevel: 2,
+  },
+  {
+    key: "agentes.relatorio_mensal", category: "Agentes", name: "Relatório comercial do mês",
+    description: "Dia 1 às 8h: o Agente de BI monta o relatório do funil do mês anterior, etapa por etapa, sem confundir atividade com faturamento.",
+    scheduleCron: "0 8 1 * *", params: {}, autonomyLevel: 2,
   },
 ] as const;
 

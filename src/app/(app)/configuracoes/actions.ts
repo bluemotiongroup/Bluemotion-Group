@@ -64,9 +64,10 @@ export async function setDepartmentPermissionsAction(slug: string, permissions: 
   });
 }
 
-export async function setSwitchAction(key: "ai" | "automations" | "agents", paused: boolean): Promise<ActionState> {
+/** Interruptores gerais. Para "webSearch" o valor liga a pesquisa web dos agentes; para os demais, pausa. */
+export async function setSwitchAction(key: "ai" | "automations" | "agents" | "webSearch", paused: boolean): Promise<ActionState> {
   return runAction(async (actor) => {
-    const settingKey = key === "ai" ? SETTING_KEYS.aiPaused : key === "agents" ? SETTING_KEYS.agentsPaused : SETTING_KEYS.automationsPaused;
+    const settingKey = key === "ai" ? SETTING_KEYS.aiPaused : key === "agents" ? SETTING_KEYS.agentsPaused : key === "webSearch" ? SETTING_KEYS.agentsWebSearch : SETTING_KEYS.automationsPaused;
     await getDb().transaction((tx) => setSetting(tx, actor, settingKey, paused));
     revalidatePath("/", "layout");
   });

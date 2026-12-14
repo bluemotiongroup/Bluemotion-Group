@@ -13,9 +13,14 @@ export type ChatRequest = {
   tools?: ToolSpec[];
   maxTokens?: number;
   temperature?: number;
+  /**
+   * Pesquisa na web feita pelo próprio provedor (ferramenta de servidor). Só é enviada quando a direção
+   * liga a opção e só para os agentes que dependem dela; maxUses limita as buscas por chamada.
+   */
+  webSearch?: { maxUses: number };
 };
 
-export type Usage = { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number };
+export type Usage = { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; webSearchRequests?: number };
 
 export type ChatResponse = {
   provider: string;
@@ -23,6 +28,8 @@ export type ChatResponse = {
   content: Block[];
   stopReason: "end_turn" | "tool_use" | "max_tokens" | "other";
   usage: Usage;
+  /** Avisos do provedor que não impedem a resposta (ex.: pesquisa web recusada e chamada refeita sem ela). */
+  notices?: string[];
 };
 
 export interface LLMProvider {

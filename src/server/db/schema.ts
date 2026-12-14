@@ -918,3 +918,24 @@ export const toolAutonomy = pgTable("tool_autonomy", {
   updatedBy: uuid("updated_by").references(() => users.id),
   updatedAt: updatedAt(),
 });
+
+// ---------------------------------------------------------------------------
+// Operação comercial: dinheiro recebido
+// ---------------------------------------------------------------------------
+/**
+ * Recebimentos registrados por uma pessoa numa oportunidade fechada. É a única fonte do indicador
+ * "dinheiro recebido": o sistema não presume que um contrato fechado foi pago.
+ */
+export const opportunityReceipts = pgTable("opportunity_receipts", {
+  id: id(),
+  opportunityId: uuid("opportunity_id").notNull().references(() => opportunities.id),
+  amountCents: money("amount_cents").notNull(),
+  receivedOn: date("received_on").notNull(),
+  note: text("note"),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: createdAt(),
+  deletedAt: deletedAt(),
+}, (t) => [
+  index("opp_receipts_opp_idx").on(t.opportunityId),
+  index("opp_receipts_date_idx").on(t.receivedOn),
+]);
