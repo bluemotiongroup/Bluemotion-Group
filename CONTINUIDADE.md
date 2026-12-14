@@ -9,6 +9,14 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - Diagnóstico completo e plano de 14 fases: documento "Bluemotion Autonomous Company — diagnóstico e plano" (entregue junto com esta versão).
 
+## 1.1 Produção (14/12/2026)
+- **Endereço:** https://web-production-2d12a427.up.railway.app — projeto Railway "lively-passion", ambiente production, região us-east4.
+- **Serviços:** `web` (Dockerfile, pré-deploy `npm run setup`, verificação `/api/health`), `worker` (`npm run worker`, variáveis por referência ao `web`) e `Postgres` (volume de 500 MB).
+- **Código:** GitHub `bluemotiongroup/Bluemotion-Group`, branch `main` (deploy automático; mudanças só em documentação não disparam deploy).
+- **Banco novo, sem dados:** administrador inicial `agnaldo.aluiz@gmail.com`; a senha inicial está no log do pré-deploy do primeiro deploy do `web`.
+- **Faltam:** `ANTHROPIC_API_KEY` (nova) no `web` e redeploy do `worker`; `ENCRYPTION_KEY` antes de conectar o Microsoft 365; repositório privado.
+- O sistema anterior (bluemotionos-production.up.railway.app) continua em outra conta da Railway, com os dados antigos.
+
 ## 2. Arquivos novos
 | Arquivo | Para quê |
 |---|---|
