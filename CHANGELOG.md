@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.10.1] — 2026-12-15
+### Alterado
+- WhatsApp pela 360dialog: basta a variável `WHATSAPP_D360_API_KEY`. O provedor é escolhido pela presença da chave e o segredo do webhook é derivado dela com a `ENCRYPTION_KEY` do servidor (`WHATSAPP_PROVIDER` e `WHATSAPP_WEBHOOK_SECRET` ficam opcionais).
+### Corrigido
+- O serviço web passa a ter a mesma `ENCRYPTION_KEY` do worker (referência no Railway); antes, a conexão com o Microsoft 365 falharia no web.
+
 ## [0.10.0] — 2026-12-15 — WhatsApp com o número do aplicativo WhatsApp Business
 ### Adicionado
 - **Provedor 360dialog** (parceiro oficial da Meta), necessário para ligar à API o número que já está no aplicativo WhatsApp Business do celular (coexistência). `WHATSAPP_PROVIDER=360dialog`, `WHATSAPP_D360_API_KEY` e `WHATSAPP_WEBHOOK_SECRET`; botão "Conectar o webhook na 360dialog" em WhatsApp › Configurações. O webhook só aceita chamadas com o cabeçalho secreto.

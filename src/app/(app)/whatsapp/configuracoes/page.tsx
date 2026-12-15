@@ -27,10 +27,10 @@ export default async function WhatsAppConfigPage() {
           : <Notice tone="pending"><b>Falta configurar no servidor:</b> {missing.join(", ")}. Os valores ficam nas variáveis dos serviços web e worker no Railway, nunca aqui.</Notice>}
         <div className="mt-4">
           <KeyValues items={[
-            { label: "Provedor", value: `${PROVIDER_LABEL[provider]} (variável WHATSAPP_PROVIDER)` },
+            { label: "Provedor", value: PROVIDER_LABEL[provider] },
             { label: "Endereço do webhook", value: <code className="break-all text-xs">{base}/api/whatsapp/webhook</code> },
             ...(provider === "360dialog"
-              ? [{ label: "Autenticação do webhook", value: <>cabeçalho <code className="text-xs">{WEBHOOK_HEADER}</code> com o valor de WHATSAPP_WEBHOOK_SECRET (o botão abaixo configura)</> }]
+              ? [{ label: "Autenticação do webhook", value: <>cabeçalho <code className="text-xs">{WEBHOOK_HEADER}</code> com um segredo gerado pelo sistema (o botão abaixo configura)</> }]
               : [{ label: "Token de verificação", value: "o mesmo valor de WHATSAPP_VERIFY_TOKEN" },
                  { label: "Campos a assinar", value: <><code className="text-xs">messages</code> e, se o número também estiver no aplicativo, <code className="text-xs">smb_message_echoes</code></> }]),
             { label: "Gasto estimado no mês", value: `${formatBRL(Math.round(o.spendE4 / 100))}${cfg.monthlyCapCents !== null ? ` de ${formatBRL(cfg.monthlyCapCents)}` : " (sem teto)"}` },

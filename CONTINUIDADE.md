@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 14/12/2026 · **Versão:** 0.10.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 14/12/2026 · **Versão:** 0.10.1 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 

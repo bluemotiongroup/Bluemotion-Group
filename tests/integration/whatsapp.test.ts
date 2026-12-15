@@ -333,6 +333,25 @@ describe("número no aplicativo WhatsApp Business (coexistência) e 360dialog", 
     expect(c.autoResumeAt!.getTime()).toBeGreaterThan(Date.now() + 2 * 3_600_000 - 60_000);
   });
 
+  it("360dialog só com a chave: escolhe o provedor e gera o segredo do webhook sozinho", async () => {
+    const saved = process.env.WHATSAPP_ACCESS_TOKEN;
+    process.env.WHATSAPP_D360_API_KEY = "d360-so-a-chave";
+    delete process.env.WHATSAPP_ACCESS_TOKEN;
+    try {
+      expect(whatsappConfigured()).toBe(true);
+      await connectD360Webhook("https://exemplo.up.railway.app/api/whatsapp/webhook");
+      const secret = calls[0].body.headers[WEBHOOK_HEADER] as string;
+      expect(secret).toMatch(/^[0-9a-f]{48}$/);
+      expect(webhookAuthOk("{}", new Headers({ [WEBHOOK_HEADER]: secret }))).toBe(true);
+      expect(webhookAuthOk("{}", new Headers({ [WEBHOOK_HEADER]: secret.slice(1) + "0" }))).toBe(false);
+      process.env.WHATSAPP_D360_API_KEY = "outra-chave";
+      expect(webhookAuthOk("{}", new Headers({ [WEBHOOK_HEADER]: secret }))).toBe(false); // chave nova, segredo novo
+    } finally {
+      delete process.env.WHATSAPP_D360_API_KEY;
+      process.env.WHATSAPP_ACCESS_TOKEN = saved;
+    }
+  });
+
   it("360dialog: envia pela API do parceiro, aceita só o webhook com o cabeçalho secreto e conecta o webhook", async () => {
     const saved = { ...process.env };
     Object.assign(process.env, { WHATSAPP_PROVIDER: "360dialog", WHATSAPP_D360_API_KEY: "d360-chave-teste", WHATSAPP_WEBHOOK_SECRET: "segredo-do-webhook-1234567890" });

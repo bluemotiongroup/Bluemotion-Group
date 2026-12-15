@@ -22,18 +22,37 @@ let fetchOverride: typeof fetch | null = null;
 export function setWhatsAppFetch(f: typeof fetch | null) { fetchOverride = f; }
 
 export type WaProvider = "meta" | "360dialog";
-export const waProvider = (): WaProvider => (process.env.WHATSAPP_PROVIDER?.trim().toLowerCase() === "360dialog" ? "360dialog" : "meta");
+/** WHATSAPP_PROVIDER decide; sem ela, a chave da 360dialog presente já escolhe a 360dialog. */
+export const waProvider = (): WaProvider => {
+  const p = process.env.WHATSAPP_PROVIDER?.trim().toLowerCase();
+  if (p === "360dialog" || p === "meta") return p;
+  return process.env.WHATSAPP_D360_API_KEY ? "360dialog" : "meta";
+};
 export const PROVIDER_LABEL: Record<WaProvider, string> = { meta: "Meta (direto)", "360dialog": "360dialog (parceiro oficial da Meta)" };
 const D360 = "https://waba-v2.360dialog.io";
 /** Cabeçalho secreto que a 360dialog envia em cada chamada do webhook (definido pelo próprio sistema ao conectar). */
 export const WEBHOOK_HEADER = "x-bluemotion-webhook";
 
-export function requiredWhatsAppVars(p: WaProvider = waProvider()) {
-  return p === "360dialog"
-    ? ["WHATSAPP_D360_API_KEY", "WHATSAPP_WEBHOOK_SECRET"]
-    : ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"];
+/**
+ * Segredo do webhook da 360dialog: WHATSAPP_WEBHOOK_SECRET, se definido; senão, derivado da chave da API com a ENCRYPTION_KEY
+ * do servidor (ninguém precisa inventar nem copiar). Se a chave da API mudar, a 360dialog apaga o webhook e o botão
+ * "Conectar" grava o segredo novo.
+ */
+export function webhookSecret(): string | null {
+  const explicit = process.env.WHATSAPP_WEBHOOK_SECRET;
+  if (explicit) return explicit.length >= 16 ? explicit : null;
+  const key = process.env.WHATSAPP_D360_API_KEY, base = process.env.ENCRYPTION_KEY;
+  if (!key || !base) return null;
+  return createHmac("sha256", base).update(`whatsapp-webhook:${key}`).digest("hex").slice(0, 48);
 }
-export const missingWhatsAppVars = () => requiredWhatsAppVars().filter((k) => !process.env[k]);
+
+export function missingWhatsAppVars(p: WaProvider = waProvider()) {
+  if (p === "360dialog") {
+    if (!process.env.WHATSAPP_D360_API_KEY) return ["WHATSAPP_D360_API_KEY"];
+    return webhookSecret() ? [] : ["WHATSAPP_WEBHOOK_SECRET (16+ caracteres) ou ENCRYPTION_KEY"];
+  }
+  return ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"].filter((k) => !process.env[k]);
+}
 export const whatsappConfigured = () => missingWhatsAppVars().length === 0;
 
 const version = () => process.env.WHATSAPP_GRAPH_VERSION || "v26.0";
@@ -49,8 +68,8 @@ export function signatureOk(rawBody: string, header: string | null) {
 /** Autentica a chamada do webhook conforme o provedor. */
 export function webhookAuthOk(rawBody: string, headers: Headers) {
   if (waProvider() === "360dialog") {
-    const secret = process.env.WHATSAPP_WEBHOOK_SECRET;
-    return Boolean(secret && secret.length >= 16 && safeEqual(headers.get(WEBHOOK_HEADER) ?? "", secret));
+    const secret = webhookSecret();
+    return Boolean(secret && safeEqual(headers.get(WEBHOOK_HEADER) ?? "", secret));
   }
   return signatureOk(rawBody, headers.get("x-hub-signature-256"));
 }
@@ -124,7 +143,7 @@ export async function markRead(messageId: string) {
 /** 360dialog: aponta o webhook do número para este sistema, com o cabeçalho secreto. */
 export async function connectD360Webhook(url: string) {
   if (waProvider() !== "360dialog") throw new WhatsAppError("Só se aplica ao provedor 360dialog", null);
-  const secret = process.env.WHATSAPP_WEBHOOK_SECRET;
-  if (!secret || secret.length < 16) throw new WhatsAppError("Defina WHATSAPP_WEBHOOK_SECRET com pelo menos 16 caracteres", null);
+  const secret = webhookSecret();
+  if (!secret) throw new WhatsAppError("Falta o segredo do webhook: defina ENCRYPTION_KEY ou WHATSAPP_WEBHOOK_SECRET (16+ caracteres)", null);
   await call(`${D360}/v1/configs/webhook`, { url, headers: { [WEBHOOK_HEADER]: secret } });
 }
