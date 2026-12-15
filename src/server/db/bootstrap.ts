@@ -1,7 +1,8 @@
 import "dotenv/config";
 import { eq, sql, count } from "drizzle-orm";
 import { getDb, closeDb, type Tx } from "./client";
-import { approvalPolicies, automations, departments, pipelineStages, rolePermissions, roles, services, settings, users } from "./schema";
+import { approvalPolicies, automations, departments, mediaPoints, pipelineStages, rolePermissions, roles, services, settings, users } from "./schema";
+import { DEFAULT_POINTS } from "../media/bookings";
 import { ALL_PERMISSIONS, DEFAULT_DEPARTMENTS, DEFAULT_ROLES, PERMISSION_GRANTS } from "../auth/permissions";
 import { syncOrganization } from "../agents/tasks";
 import { DEFAULT_STAGES } from "../modules/crm";
@@ -56,6 +57,9 @@ export async function bootstrapReferenceData(tx: Tx) {
   for (const a of AUTOMATION_DEFINITIONS) {
     await tx.insert(automations).values({ key: a.key, name: a.name, description: a.description, category: a.category, scheduleCron: a.scheduleCron, params: a.params, autonomyLevel: a.autonomyLevel }).onConflictDoNothing();
   }
+
+  // Pontos de mídia LED informados pelo proprietário (as telas e os preços são cadastrados por ele).
+  for (const p of DEFAULT_POINTS) await tx.insert(mediaPoints).values({ ...p, applyShoppingRestriction: true }).onConflictDoNothing();
 
   // Pacotes audiovisuais oficiais (informados pela Bluemotion). Preços não são preenchidos.
   const packages = [

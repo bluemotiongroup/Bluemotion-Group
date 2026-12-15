@@ -53,7 +53,7 @@ export async function findDuplicateCompany(tx: Tx, name: string, cnpj?: string |
   return rows[0] ?? null;
 }
 
-export async function createCompany(tx: Tx, actor: Actor, raw: CompanyInput, via: "manual" | "jarvis" | "import" = "manual") {
+export async function createCompany(tx: Tx, actor: Actor, raw: CompanyInput, via: "manual" | "jarvis" | "import" | "integration" = "manual") {
   assertCan(actor, "clients.create");
   const input = companyInput.parse(raw);
   const dup = await findDuplicateCompany(tx, input.name, input.cnpj);

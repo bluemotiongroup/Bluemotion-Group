@@ -43,6 +43,13 @@
       "when": 1797291710704,
       "tag": "0005_operacao_comercial",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797293868623,
+      "tag": "0006_midia_led",
+      "breakpoints": true
     }
   ]
 }

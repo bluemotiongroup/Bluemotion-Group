@@ -11,6 +11,7 @@ import { audit } from "../audit";
 import { logger } from "../logger";
 import { NotFoundError } from "../errors";
 import { ROUTINE_HANDLERS } from "../agents/routines";
+import { expireUnpaid, offlineScreens, processPendingReviews } from "../media/bookings";
 
 type Result = { notificacoes: number; itens: number; detalhes?: unknown };
 type Handler = (tx: Tx, params: Record<string, unknown>) => Promise<Result>;
@@ -128,6 +129,11 @@ const handlers: Record<string, Handler> = {
 
   // Rotinas dos agentes (nível 2): criam tarefa na fila do agente só quando há trabalho real.
   ...ROUTINE_HANDLERS,
+
+  // Mídia LED: venda automática (fora de transação: cada reserva é gravada por conta própria e chama o Asaas).
+  "midia.verificar_anuncios": async (_tx, p) => { const r = await processPendingReviews(getDb(), Number(p.max ?? 5)); return { notificacoes: 0, itens: r.itens, detalhes: r }; },
+  "midia.expirar_reservas": async () => { const r = await expireUnpaid(getDb()); return { notificacoes: 0, itens: r.itens, detalhes: r }; },
+  "midia.telas_fora_do_ar": async () => { const r = await offlineScreens(getDb()); return { notificacoes: r.notificacoes, itens: r.itens }; },
 };
 
 export function hasHandler(key: string) { return key in handlers; }

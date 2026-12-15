@@ -9,6 +9,7 @@ export const NAV: NavItem[] = [
   { href: "/empresa/escritorio", label: "Escritório 3D", icon: "box", perm: "company.view" },
   { href: "/comercial", label: "Comercial", icon: "kanban", perm: "crm.view" },
   { href: "/comercial/resultados", label: "Resultados comerciais", icon: "chart", perm: "crm.view" },
+  { href: "/midia", label: "Mídia LED", icon: "monitor", perm: "media.view" },
   { href: "/clientes", label: "Clientes", icon: "building", perm: "clients.view" },
   { href: "/propostas", label: "Propostas", icon: "file", perm: "proposals.view" },
   { href: "/projetos", label: "Projetos", icon: "folder", perm: "projects.view" },
@@ -21,4 +22,4 @@ export const NAV: NavItem[] = [
 ];
 
 /** Módulos previstos no roadmap — exibidos apenas como informação, sem telas falsas. */
-export const UPCOMING = ["Marketing e calendário editorial", "Audiovisual e gravações", "Eventos e logística", "Equipamentos e reservas", "Mídia e inventário de painéis", "Financeiro e controladoria", "Compras e fornecedores", "Documentos", "Relatórios"];
+export const UPCOMING = ["Marketing e calendário editorial", "Audiovisual e gravações", "Eventos e logística", "Equipamentos e reservas", "Financeiro e controladoria", "Compras e fornecedores", "Documentos", "Relatórios"];

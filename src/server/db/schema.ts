@@ -10,7 +10,7 @@
 import { sql } from "drizzle-orm";
 import {
   pgTable, uuid, text, timestamp, boolean, integer, bigint, jsonb, numeric, date,
-  primaryKey, index, uniqueIndex, bigserial, pgEnum, smallint,
+  primaryKey, index, uniqueIndex, bigserial, pgEnum, smallint, customType,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -939,3 +939,118 @@ export const opportunityReceipts = pgTable("opportunity_receipts", {
   index("opp_receipts_opp_idx").on(t.opportunityId),
   index("opp_receipts_date_idx").on(t.receivedOn),
 ]);
+
+// ---------------------------------------------------------------------------
+// Mídia LED: inventário, venda automática e comprovação de exibição
+// ---------------------------------------------------------------------------
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+export const mediaBookingStatus = pgEnum("media_booking_status", ["em_analise", "recusado", "aguardando_pagamento", "pago", "cancelado", "expirado"]);
+
+/** Ponto de mídia (shopping ou rua). A restrição do shopping vale por ponto. */
+export const mediaPoints = pgTable("media_points", {
+  id: id(),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  city: text("city").notNull(),
+  venueType: text("venue_type", { enum: ["shopping", "rua"] }).notNull(),
+  description: text("description"),
+  /** Aplica a regra "nada do que é vendido no shopping pode ser anunciado". */
+  applyShoppingRestriction: boolean("apply_shopping_restriction").notNull().default(true),
+  active: boolean("active").notNull().default(true),
+  sort: integer("sort").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Tela de LED. O preço é por semana, por uma inserção no ciclo; sem preço, a tela não é vendida. */
+export const mediaScreens = pgTable("media_screens", {
+  id: id(),
+  pointId: uuid("point_id").notNull().references(() => mediaPoints.id),
+  name: text("name").notNull(),
+  placement: text("placement", { enum: ["interna", "externa"] }).notNull(),
+  widthPx: integer("width_px").notNull(),
+  heightPx: integer("height_px").notNull(),
+  slotSeconds: smallint("slot_seconds").notNull().default(15),
+  loopSeconds: smallint("loop_seconds").notNull().default(180),
+  openTime: text("open_time").notNull().default("10:00"),
+  closeTime: text("close_time").notNull().default("22:00"),
+  weeklyPriceCents: money("weekly_price_cents"),
+  active: boolean("active").notNull().default(true),
+  /** Segredo do link do player (o software da tela abre esse endereço). */
+  playerToken: text("player_token").notNull().unique(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("media_screens_point_idx").on(t.pointId)]);
+
+/** Arte enviada pelo anunciante (imagem). Guardada no banco: volume pequeno, sem serviço extra. */
+export const mediaCreatives = pgTable("media_creatives", {
+  id: id(),
+  sha256: text("sha256").notNull(),
+  mime: text("mime").notNull(),
+  widthPx: integer("width_px").notNull(),
+  heightPx: integer("height_px").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: createdAt(),
+});
+
+/** Reserva feita pelo anunciante na página pública. Só é cobrada depois que o anúncio passa na verificação. */
+export const mediaBookings = pgTable("media_bookings", {
+  id: id(),
+  number: bigserial("number", { mode: "number" }).notNull().unique(),
+  publicToken: text("public_token").notNull().unique(),
+  status: mediaBookingStatus("status").notNull().default("em_analise"),
+  advertiserName: text("advertiser_name").notNull(),
+  advertiserDoc: text("advertiser_doc").notNull(),
+  advertiserEmail: text("advertiser_email").notNull(),
+  advertiserPhone: text("advertiser_phone"),
+  companyId: uuid("company_id").references(() => companies.id),
+  category: text("category").notNull(),
+  adDescription: text("ad_description").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  weeks: smallint("weeks").notNull(),
+  totalCents: money("total_cents").notNull(),
+  creativeId: uuid("creative_id").notNull().references(() => mediaCreatives.id),
+  review: jsonb("review"),
+  reviewAttempts: integer("review_attempts").notNull().default(0),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  asaasCustomerId: text("asaas_customer_id"),
+  asaasPaymentId: text("asaas_payment_id").unique(),
+  invoiceUrl: text("invoice_url"),
+  paymentDueDate: date("payment_due_date"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  paidCents: money("paid_cents"),
+  /** nao_configurada | agendada | erro — a nota é emitida pelo Asaas. */
+  invoiceStatus: text("invoice_status"),
+  asaasInvoiceId: text("asaas_invoice_id"),
+  termsVersion: text("terms_version").notNull(),
+  acceptedTermsAt: timestamp("accepted_terms_at", { withTimezone: true }).notNull(),
+  ip: text("ip"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("media_bookings_status_idx").on(t.status), index("media_bookings_dates_idx").on(t.startDate, t.endDate)]);
+
+export const mediaBookingScreens = pgTable("media_booking_screens", {
+  bookingId: uuid("booking_id").notNull().references(() => mediaBookings.id, { onDelete: "cascade" }),
+  screenId: uuid("screen_id").notNull().references(() => mediaScreens.id),
+  priceCents: money("price_cents").notNull(),
+}, (t) => [primaryKey({ columns: [t.bookingId, t.screenId] }), index("media_booking_screens_screen_idx").on(t.screenId)]);
+
+/** Comprovante de exibição: contagem por tela, reserva e dia, enviada pelo próprio player. */
+export const mediaPlayCounts = pgTable("media_play_counts", {
+  screenId: uuid("screen_id").notNull().references(() => mediaScreens.id),
+  bookingId: uuid("booking_id").notNull().references(() => mediaBookings.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  plays: integer("plays").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.screenId, t.bookingId, t.day] })]);
+
+/** Eventos do Asaas já processados (o Asaas entrega "pelo menos uma vez"). */
+export const mediaPaymentEvents = pgTable("media_payment_events", {
+  id: text("id").primaryKey(),
+  event: text("event").notNull(),
+  paymentId: text("payment_id"),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});

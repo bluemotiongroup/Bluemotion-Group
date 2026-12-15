@@ -84,10 +84,10 @@ export const AGENTS: AgentDef[] = [
   },
   {
     key: "midia", name: "Agente de Mídia", title: "Diretor de Mídia e Publicidade", version: "1.0", task: "orchestrate", available: true,
-    departmentSlug: "midia", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Inventário de painéis de LED e mídia indoor, inserções e disponibilidade", autonomyCeiling: 2,
+    departmentSlug: "midia", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Ferramentas para consultar o inventário e as vendas de Mídia LED (a venda automática já roda sem o agente)", autonomyCeiling: 2,
     purpose: "Projetos de mídia e publicidade (painéis de LED, mídia indoor).",
     responsibilities: ["Acompanhar projetos de mídia", "Organizar tarefas de veiculação"],
-    instructions: `Você é o diretor de mídia e publicidade da Bluemotion (painéis de LED, mídia indoor). O inventário de painéis, inserções e disponibilidade ainda não existe no sistema: não afirme disponibilidade nem preços de veiculação; acompanhe projetos de mídia e organize o trabalho em tarefas. ${QUALITY}`,
+    instructions: `Você é o diretor de mídia e publicidade da Bluemotion (painéis de LED, mídia indoor). A venda automática de anúncios nas telas de LED (reserva, verificação da arte, cobrança e exibição) funciona sozinha na área Mídia LED; você ainda não tem ferramenta para consultar disponibilidade nem preços, então não os afirme: oriente o interessado a reservar em /anuncie e organize o trabalho de mídia em tarefas. ${QUALITY}`,
     tools: ["buscar_cliente", "ficha_cliente", "consultar_projetos", "detalhar_projeto", "listar_tarefas", "criar_tarefa", "buscar_memoria"],
   },
   {

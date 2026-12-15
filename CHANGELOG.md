@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] — 2026-12-15 — Mídia LED com venda automática
+### Adicionado
+- **Mídia LED** (`/midia`, permissões `media.view` e `media.manage`): pontos (ParkCity Sumaré, shopping de Mogi Mirim e painel do centro de Sumaré, informados pelo proprietário), telas com tamanho, inserção, ciclo, horário e preço por semana, ocupação do dia, situação de conexão de cada tela, reservas e receita.
+- **Página pública de reserva** (`/anuncie`): o anunciante escolhe telas e semanas, envia a arte (PNG, JPG ou WebP), informa CPF/CNPJ e o que anuncia e aceita os termos (`/anuncie/termos`). Sem vaga dupla (bloqueio por tela no banco), mesma proporção para todas as telas da reserva, início a partir do dia seguinte.
+- **Verificação automática da arte**, sem aprovação humana: palavras proibidas recusam na hora; a IA analisa a imagem contra as regras gerais (eleitoral, álcool, tabaco, apostas, armas, adulto, medicamentos, promessas enganosas, sinalização de trânsito) e, nos pontos com a restrição ligada, contra a lista de produtos e serviços vendidos nos shoppings (editável em Mídia LED › Regras). Na dúvida, recusa. Recusada não gera cobrança.
+- **Cobrança e nota pelo Asaas**: cliente e cobrança criados só depois da aprovação, vencimento em 2 dias; webhook autenticado confirma o pagamento, coloca o anúncio na programação, cadastra o anunciante como cliente no CRM, avisa a direção e agenda a nota fiscal (quando a configuração fiscal existir). Não pago até o dia seguinte ao vencimento: expira, libera a vaga e remove a cobrança.
+- **Player das telas** (`/tela/<token>`): o software da tela abre o link uma vez; a programação atualiza sozinha a cada minuto, funciona com a última programação se a internet cair, distribui os anúncios no ciclo e preenche as vagas livres com "Sua marca nesta tela" e QR code para `/anuncie`.
+- **Comprovante de exibição**: o player envia as exibições a cada minuto; o anunciante vê na página da reserva (`/anuncie/pedido/<token>`) e a equipe na ficha da reserva.
+- Automações: verificar anúncios e criar cobranças (5 min), liberar vagas não pagas (hora em hora), telas fora do ar (15 min).
+- Bloco de imagem no adaptador de IA (Anthropic e OpenAI) para a verificação de artes.
+- Migração `0006_midia_led` (só acrescenta tabelas).
+### Testes
+- `tests/integration/midia-led.test.ts` (16 cenários, Asaas simulado sem rede e IA roteirizada) e E2E `tests/e2e/operacao-midia.spec.ts`.
+
 ## [0.7.0] — 2026-12-14 — operação comercial
 ### Adicionado
 - **Importar prospecção** (`/comercial/importar`, exige `crm.edit` e `clients.create`): planilha CSV/Excel em que cada linha vira lead com oportunidade na etapa "Lead identificado", responsável (quem importa), próxima ação e data. Colunas reconhecidas pelo nome (Empresa, Segmento, Cidade, Site, Gatilho, Oferta, Argumento, Frentes, Potencial, Prioridade, Próxima ação, Data, Fonte). Conferência antes de gravar; empresa existente é reaproveitada e nunca sobrescrita; oportunidade aberta com o mesmo título é pulada; cada linha é gravada isoladamente. Gatilho, oferta, argumento e fonte ficam no histórico da oportunidade ("Qualificação da prospecção"). Nomes de pessoas não são importados. Planilha-modelo em `/comercial/importar/modelo`.

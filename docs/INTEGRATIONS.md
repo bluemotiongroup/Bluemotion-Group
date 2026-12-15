@@ -62,6 +62,13 @@ Microsoft Teams (notificações) fica para a Fase 3, com permissões adicionais 
 
 ---
 
+## 2.1 Asaas — cobrança e nota fiscal da Mídia LED (0.8.0)
+- **Para que serve:** a venda automática de anúncios nas telas de LED cria o cliente e a cobrança (Pix, boleto ou cartão, `billingType: UNDEFINED`) e agenda a nota fiscal de serviço depois do pagamento.
+- **Configuração (proprietário):** `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e, para testes, `ASAAS_ENV=sandbox`. No Asaas, criar um webhook para `https://SEU-DOMINIO/api/midia/asaas/webhook` com os eventos de cobrança (`PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`, `PAYMENT_OVERDUE`, `PAYMENT_REFUNDED`, `PAYMENT_DELETED`) e o mesmo token.
+- **Nota fiscal:** `ASAAS_NFSE_SERVICE_ID` (ou `_CODE` + `_NAME`) e `ASAAS_NFSE_TAXES`, definidos pela contabilidade. Sem eles a nota fica "pendente de configuração" e a venda continua.
+- **Segurança:** a chave só existe na variável do servidor; o webhook é aceito apenas com o header `asaas-access-token` correto; eventos repetidos são ignorados pelo id (`media_payment_events`).
+- **Referência:** https://docs.asaas.com (consultada em 14/12/2026).
+
 ## 3. Fase 3 — integrações a implementar
 
 Para cada uma, a implementação começa pela conferência da documentação oficial **vigente** e do plano contratado. Nada abaixo foi presumido como liberado.

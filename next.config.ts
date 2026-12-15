@@ -33,7 +33,11 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**/*": ["./src/server/imports/xlsx-worker.cjs", "./node_modules/xlsx/**/*"] },
   experimental: { serverActions: { bodySizeLimit: "11mb" } }, // planilhas de até 10 MB
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // O player das telas de LED pode ser aberto dentro do software da tela (que às vezes usa moldura/iframe).
+      { source: "/tela/:path*", headers: [{ key: "X-Frame-Options", value: "ALLOWALL" }, { key: "Content-Security-Policy", value: securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value.replace("frame-ancestors 'none'", "frame-ancestors *") }] },
+    ];
   },
 };
 

@@ -2,7 +2,9 @@
 export type TextBlock = { type: "text"; text: string };
 export type ToolUseBlock = { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
 export type ToolResultBlock = { type: "tool_result"; toolUseId: string; content: string; isError?: boolean };
-export type Block = TextBlock | ToolUseBlock | ToolResultBlock;
+/** Imagem enviada ao modelo (base64). Usada na verificação automática das artes de anúncio. */
+export type ImageBlock = { type: "image"; mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string };
+export type Block = TextBlock | ToolUseBlock | ToolResultBlock | ImageBlock;
 export type Msg = { role: "user" | "assistant"; content: Block[] };
 export type ToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> };
 

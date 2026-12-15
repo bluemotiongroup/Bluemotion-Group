@@ -39,6 +39,8 @@ export const PERMISSIONS = {
   "company.view": "Ver a empresa: departamentos, agentes, tarefas de agentes e escritório 3D",
   "company.assign": "Atribuir tarefas aos agentes e departamentos",
   "company.manage": "Pausar agentes, alterar tetos de autonomia e a matriz de autonomia",
+  "media.view": "Ver a mídia LED: telas, ocupação, reservas e receita",
+  "media.manage": "Cadastrar telas, preços e regras da venda automática de anúncios",
   "jarvis.authorize_agents": "Autorizar ações preparadas por agentes de IA",
   "jarvis.view_costs": "Ver custos de IA",
   "memory.manage": "Gerenciar memória da empresa",
@@ -112,4 +114,6 @@ export { DEFAULT_DEPARTMENTS } from "../agents/org";
 export const PERMISSION_GRANTS: { id: string; roles: string[]; permissions: Permission[] }[] = [
   { id: "0.6.0-empresa", roles: ["direcao"], permissions: ["company.view", "company.assign", "company.manage"] },
   { id: "0.6.0-empresa-gestores", roles: ["comercial", "operacoes"], permissions: ["company.view", "company.assign"] },
+  { id: "0.8.0-midia", roles: ["direcao"], permissions: ["media.view", "media.manage"] },
+  { id: "0.8.0-midia-leitura", roles: ["comercial", "financeiro"], permissions: ["media.view"] },
 ];

@@ -56,6 +56,21 @@ export const AUTOMATION_DEFINITIONS = [
     description: "Dia 1 às 8h: o Agente de BI monta o relatório do funil do mês anterior, etapa por etapa, sem confundir atividade com faturamento.",
     scheduleCron: "0 8 1 * *", params: {}, autonomyLevel: 2,
   },
+  {
+    key: "midia.verificar_anuncios", category: "Mídia LED", name: "Verificar anúncios e criar cobranças",
+    description: "A cada 5 minutos: analisa as artes em espera (regras + IA), recusa o que não pode ser veiculado e cria no Asaas a cobrança do que foi aprovado.",
+    scheduleCron: "*/5 * * * *", params: { max: 5 }, autonomyLevel: 3,
+  },
+  {
+    key: "midia.expirar_reservas", category: "Mídia LED", name: "Liberar vagas não pagas",
+    description: "De hora em hora: reservas não pagas até o dia seguinte ao vencimento expiram, a vaga volta a ficar livre e a cobrança é removida no Asaas.",
+    scheduleCron: "7 * * * *", params: {}, autonomyLevel: 3,
+  },
+  {
+    key: "midia.telas_fora_do_ar", category: "Mídia LED", name: "Telas fora do ar",
+    description: "A cada 15 minutos, no horário de funcionamento: avisa a direção quando uma tela para de buscar a programação.",
+    scheduleCron: "*/15 * * * *", params: {}, autonomyLevel: 1,
+  },
 ] as const;
 
 export type AutomationKey = (typeof AUTOMATION_DEFINITIONS)[number]["key"];

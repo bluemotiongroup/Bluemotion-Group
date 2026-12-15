@@ -17,7 +17,9 @@ export class OpenAIProvider implements LLMProvider {
           if (b.type === "tool_result") messages.push({ role: "tool", tool_call_id: b.toolUseId, content: b.content });
         }
         const text = m.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n");
-        if (text) messages.push({ role: "user", content: text });
+        const images = m.content.filter((b) => b.type === "image") as Extract<Block, { type: "image" }>[];
+        if (images.length) messages.push({ role: "user", content: [...(text ? [{ type: "text", text }] : []), ...images.map((im) => ({ type: "image_url", image_url: { url: `data:${im.mediaType};base64,${im.data}` } }))] });
+        else if (text) messages.push({ role: "user", content: text });
       }
     }
     return {
