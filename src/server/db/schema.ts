@@ -1077,6 +1077,8 @@ export const waContacts = pgTable("wa_contacts", {
   mode: waMode("mode").notNull().default("agente"),
   handoffReason: text("handoff_reason"),
   handoffAt: timestamp("handoff_at", { withTimezone: true }),
+  /** Id da conversa no parceiro (Zernio), usado para responder. */
+  providerConversationId: text("provider_conversation_id"),
   /** Pausa por resposta da equipe no aplicativo do celular: depois desta hora, mensagem nova volta para o agente. */
   autoResumeAt: timestamp("auto_resume_at", { withTimezone: true }),
   /** Permissão para a empresa iniciar conversa (regra do WhatsApp). */
@@ -1102,7 +1104,7 @@ export const waMessages = pgTable("wa_messages", {
   waMessageId: text("wa_message_id").unique(),
   kind: text("kind").notNull().default("text"),
   body: text("body").notNull().default(""),
-  /** cliente | agente | equipe (pelo sistema) | app (equipe pelo aplicativo do celular) | sistema */
+  /** cliente | agente | equipe (pelo sistema) | app (equipe pelo aplicativo do celular) | painel (equipe pelo painel do parceiro) | sistema */
   author: text("author").notNull(),
   userId: uuid("user_id").references(() => users.id),
   templateName: text("template_name"),

@@ -66,6 +66,6 @@ export function ConfigForm({ cfg, canManage }: { cfg: Cfg; canManage: boolean })
   );
 }
 
-export function ConnectWebhookButton() {
-  return <ActionButton action={connectWebhookAction}>Conectar o webhook na 360dialog</ActionButton>;
+export function ConnectWebhookButton({ label }: { label: string }) {
+  return <ActionButton action={connectWebhookAction}>{label}</ActionButton>;
 }

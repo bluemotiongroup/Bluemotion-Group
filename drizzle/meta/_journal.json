@@ -64,6 +64,13 @@
       "when": 1797336253748,
       "tag": "0008_whatsapp_aplicativo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797340211472,
+      "tag": "0009_whatsapp_zernio",
+      "breakpoints": true
     }
   ]
 }

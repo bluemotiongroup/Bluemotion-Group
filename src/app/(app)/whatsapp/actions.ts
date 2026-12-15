@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/server/db/client";
 import { formToObject, runAction, type ActionState } from "@/server/web/action";
 import { requireId } from "@/server/modules/companies";
-import { connectD360Webhook } from "@/server/whatsapp/cloud";
+import { connectD360Webhook, connectZernioWebhook, waProvider } from "@/server/whatsapp/cloud";
 import { assertCan } from "@/server/auth/rbac";
 import { audit } from "@/server/audit";
 import { markOptOut, processContact, releaseToAgent, replyAsHuman, saveWaConfig, takeOver } from "@/server/whatsapp/conversations";
@@ -52,15 +52,21 @@ export async function saveConfigAction(_: ActionState, fd: FormData): Promise<Ac
   });
 }
 
-/** 360dialog: aponta o webhook do número para este sistema (com o cabeçalho secreto). */
+/** Parceiro (Zernio ou 360dialog): aponta o webhook do número para este sistema, com o segredo do sistema. */
 export async function connectWebhookAction(): Promise<ActionState> {
   return runAction(async (actor) => {
     assertCan(actor, "whatsapp.manage");
     const base = (process.env.APP_URL || "").replace(/\/$/, "");
     if (!base.startsWith("https://")) return { ok: false, message: "APP_URL precisa ser o endereço https do sistema." };
-    try { await connectD360Webhook(`${base}/api/whatsapp/webhook`); }
-    catch (e) { return { ok: false, message: (e as Error).message }; }
-    await audit(getDb(), actor, "whatsapp.webhook_connected", { entityType: "setting", entityId: "whatsapp.webhook" });
-    return { ok: true, message: "Webhook conectado. Mande uma mensagem para o número e veja se ela aparece aqui." };
+    const url = `${base}/api/whatsapp/webhook`;
+    let message = "Webhook conectado. Mande uma mensagem de outro celular para o número e veja se ela aparece aqui.";
+    try {
+      if (waProvider() === "zernio") {
+        const r = await connectZernioWebhook(url);
+        message = `Webhook ${r.updated ? "atualizado" : "criado"} na Zernio para a conta ${r.account}. Mande uma mensagem de outro celular para o número e veja se ela aparece aqui.`;
+      } else await connectD360Webhook(url);
+    } catch (e) { return { ok: false, message: (e as Error).message }; }
+    await audit(getDb(), actor, "whatsapp.webhook_connected", { entityType: "setting", entityId: "whatsapp.webhook", after: { provider: waProvider() } });
+    return { ok: true, message };
   });
 }

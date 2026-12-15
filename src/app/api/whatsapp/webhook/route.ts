@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logger";
 import { verifyChallenge, webhookAuthOk } from "@/server/whatsapp/cloud";
-import { handleWebhook, processContact, type WebhookPayload } from "@/server/whatsapp/conversations";
+import { handleWebhook, handleZernioEvent, processContact, type WebhookPayload, type ZernioEvent } from "@/server/whatsapp/conversations";
 
 export const dynamic = "force-dynamic";
 
@@ -15,18 +15,19 @@ export async function GET(req: Request) {
 
 /**
  * Mensagens, situações de entrega e mensagens enviadas pelo aplicativo do celular (coexistência). Só aceita chamadas
- * autenticadas: assinatura X-Hub-Signature-256 (Meta direto) ou o cabeçalho secreto do sistema (360dialog).
+ * autenticadas: assinatura X-Hub-Signature-256 (Meta direto), X-Zernio-Signature (Zernio) ou o cabeçalho secreto (360dialog).
  * Grava e responde 200 na hora; a resposta do agente sai logo depois (alguns segundos, para juntar mensagens seguidas).
  * Se ela não sair, a automação de mensagens pendentes responde em até 2 minutos.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!webhookAuthOk(raw, req.headers)) return Response.json({ error: "não autorizado" }, { status: 401 });
-  let payload: WebhookPayload;
+  let payload: WebhookPayload & ZernioEvent;
   try { payload = JSON.parse(raw); } catch { return Response.json({ error: "json inválido" }, { status: 400 }); }
   const db = getDb();
   try {
-    const r = await handleWebhook(db, payload);
+    // Zernio manda um evento por chamada ({ id, event, message, ... }); Meta e 360dialog mandam { object, entry: [...] }.
+    const r = typeof payload.event === "string" && !payload.entry ? await handleZernioEvent(db, payload) : await handleWebhook(db, payload);
     if (r.toReply.length) {
       after(async () => {
         await new Promise((res) => setTimeout(res, 4000));

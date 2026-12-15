@@ -31,7 +31,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         </> : undefined} />
 
       {c.mode === "humano" && (c.autoResumeAt
-        ? <Notice tone="pending"><b>Respondida pela equipe no celular.</b> O agente fica quieto até {formatDateTime(c.autoResumeAt)}; se a pessoa escrever depois disso, ele volta a responder.</Notice>
+        ? <Notice tone="pending"><b>{c.handoffReason ?? "Respondida pela equipe fora do sistema"}.</b> O agente fica quieto até {formatDateTime(c.autoResumeAt)}; se a pessoa escrever depois disso, ele volta a responder.</Notice>
         : <Notice tone="pending"><b>Com a equipe:</b> {c.handoffReason ?? "assumida"}. O agente não responde até alguém devolver a conversa.</Notice>)}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">

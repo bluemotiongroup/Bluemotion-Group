@@ -14,7 +14,7 @@ import { textOf } from "../ai/providers/types";
 import { publicCatalog, salesStatus } from "../media/bookings";
 import { GLOBAL_FORBIDDEN } from "../media/rules";
 import { formatBRL, parseBRLToCents, todayISO } from "@/lib/format";
-import { WhatsAppError, markRead, sendTemplate, sendText, whatsappConfigured } from "./cloud";
+import { WhatsAppError, markRead, sendTemplate, sendText, whatsappConfigured, type SendOutcome, type WaTarget } from "./cloud";
 
 type DB = ReturnType<typeof getDb>;
 type Contact = typeof waContacts.$inferSelect;
@@ -148,6 +148,7 @@ type InStatus = { id: string; status: string; errors?: { code?: number; title?: 
 export type WebhookPayload = { object?: string; entry?: { changes?: { field?: string; value?: { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; profile?: { name?: string } }[]; messages?: InMessage[]; statuses?: InStatus[]; message_echoes?: Echo[] } }[] }[] };
 /** Pausa da conversa quando a equipe responde pelo aplicativo do celular (coexistência). */
 export const APP_PAUSE_REASON = "Respondida pela equipe no aplicativo WhatsApp Business";
+export const PANEL_PAUSE_REASON = "Respondida pela equipe no painel da Zernio";
 
 const OPT_OUT = new Set(["sair", "parar", "pare", "stop", "cancelar", "descadastrar", "nao quero receber", "remover"]);
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
@@ -172,14 +173,82 @@ function inboundText(m: InMessage): { kind: string; body: string; answerable: bo
 const STATUS_RANK: Record<string, number> = { enviada: 1, entregue: 2, lida: 3, falhou: 4 };
 const STATUS_PT: Record<string, string> = { sent: "enviada", delivered: "entregue", read: "lida", played: "lida", failed: "falhou" };
 
+type WebhookResult = { toReply: string[]; received: number; statuses: number; echoes: number };
+type Tally = { toReply: Set<string>; received: number; statuses: number; echoes: number };
+const newTally = (): Tally => ({ toReply: new Set(), received: 0, statuses: 0, echoes: 0 });
+const done = (t: Tally): WebhookResult => ({ toReply: [...t.toReply], received: t.received, statuses: t.statuses, echoes: t.echoes });
+
+/** Mensagem do cliente: grava (sem duplicar), trata descadastro e decide se o agente responde ou a equipe é avisada. */
+async function ingestInbound(db: DB, t: Tally, v: { waId: string; profileName: string | null; waMessageId: string; kind: string; body: string; answerable: boolean; at: Date; conversationId?: string | null }) {
+  const [c] = await db.insert(waContacts).values({ waId: v.waId, profileName: v.profileName, lastInboundAt: v.at, providerConversationId: v.conversationId ?? null })
+    .onConflictDoUpdate({ target: waContacts.waId, set: {
+      profileName: sql`coalesce(excluded.profile_name, ${waContacts.profileName})`,
+      lastInboundAt: sql`greatest(${waContacts.lastInboundAt}, excluded.last_inbound_at)`,
+      providerConversationId: sql`coalesce(excluded.provider_conversation_id, ${waContacts.providerConversationId})`, updatedAt: new Date(),
+    } }).returning();
+  // Hora de chegada no servidor (ordena a conversa); a hora do WhatsApp fica em lastInboundAt e decide a janela de 24 h.
+  const ins = await db.insert(waMessages).values({ contactId: c.id, direction: "in", waMessageId: v.waMessageId, kind: v.kind, body: v.body.slice(0, 4096), author: "cliente", status: "recebida" })
+    .onConflictDoNothing({ target: waMessages.waMessageId }).returning({ id: waMessages.id });
+  if (!ins.length) return; // repetido
+  t.received++;
+  if (v.kind === "text" && isOptOut(v.body)) {
+    await db.update(waContacts).set({ consent: "recusado", consentAt: new Date(), consentSource: "Pediu para sair pelo WhatsApp", updatedAt: new Date() }).where(eq(waContacts.id, c.id));
+    await sendSystem(db, c, "Pronto, você não vai mais receber mensagens da Bluemotion por aqui. Se precisar de algo, é só escrever.");
+    return;
+  }
+  if (!v.answerable) return;
+  if (c.mode === "humano" && c.autoResumeAt && c.autoResumeAt.getTime() <= Date.now()) {
+    // A equipe respondeu pelo celular, mas ninguém escreveu de novo dentro da pausa: o agente volta.
+    await db.update(waContacts).set({ mode: "agente", handoffReason: null, handoffAt: null, autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, c.id));
+    t.toReply.add(c.id);
+  } else if (c.mode === "agente") t.toReply.add(c.id);
+  else await notifyTeam(db, c, "whatsapp_message", `Nova mensagem no WhatsApp: ${displayName(c)}`, v.body.slice(0, 160), `hora:${new Date().toISOString().slice(0, 13)}`);
+}
+
+/** Resposta da equipe fora do sistema (celular ou painel do parceiro): entra na conversa e o agente se cala por um tempo. */
+async function ingestTeamEcho(db: DB, cfg: WaConfig, t: Tally, v: { waId?: string | null; conversationId?: string | null; waMessageId: string; kind: string; body: string; author: "app" | "painel" }) {
+  let c: Contact | undefined;
+  if (v.conversationId) [c] = await db.select().from(waContacts).where(eq(waContacts.providerConversationId, v.conversationId));
+  if (!c) {
+    if (!v.waId) return;
+    [c] = await db.insert(waContacts).values({ waId: v.waId, providerConversationId: v.conversationId ?? null })
+      .onConflictDoUpdate({ target: waContacts.waId, set: { providerConversationId: sql`coalesce(${waContacts.providerConversationId}, excluded.provider_conversation_id)`, updatedAt: new Date() } }).returning();
+  }
+  const ins = await db.insert(waMessages).values({ contactId: c.id, direction: "out", waMessageId: v.waMessageId, kind: v.kind, body: v.body.slice(0, 4096), author: v.author, status: "enviada", pricingType: v.author === "app" ? "app" : null, costE4: v.author === "app" ? 0 : null })
+    .onConflictDoNothing({ target: waMessages.waMessageId }).returning({ id: waMessages.id });
+  if (!ins.length) return;
+  t.echoes++;
+  const patch: Partial<typeof waContacts.$inferInsert> = { lastOutboundAt: new Date(), updatedAt: new Date() };
+  if (c.mode === "agente" || c.autoResumeAt) {
+    Object.assign(patch, { mode: "humano", handoffReason: v.author === "app" ? APP_PAUSE_REASON : PANEL_PAUSE_REASON, handoffAt: new Date(), autoResumeAt: new Date(Date.now() + cfg.appPauseHours * HOUR) });
+  }
+  await db.update(waContacts).set(patch).where(eq(waContacts.id, c.id));
+}
+
+/** Situação de entrega e custo de uma mensagem enviada (só avança: entregue não volta para enviada). */
+async function applyStatus(db: DB, cfg: WaConfig, t: Tally, v: { waMessageId: string; status: string; error?: string | null; pricing?: { category?: string | null; type?: string | null; billable?: boolean | null } | null }) {
+  t.statuses++;
+  const [msg] = await db.select().from(waMessages).where(eq(waMessages.waMessageId, v.waMessageId));
+  if (!msg) return;
+  const next = STATUS_PT[v.status] ?? msg.status;
+  const patch: Partial<typeof waMessages.$inferInsert> = {};
+  if ((STATUS_RANK[next] ?? 0) > (STATUS_RANK[msg.status] ?? 0)) { patch.status = next; patch.statusAt = new Date(); }
+  if (v.status === "failed") patch.error = v.error || "Falha na entrega";
+  if (v.pricing && (v.pricing.type || v.pricing.billable !== undefined) && msg.pricingType === null) {
+    patch.pricingCategory = v.pricing.category ?? null;
+    patch.pricingType = v.pricing.type ?? (v.pricing.billable ? "regular" : "free");
+    patch.costE4 = patch.pricingType === "regular" ? rateFor(cfg, v.pricing.category) : 0;
+  }
+  if (Object.keys(patch).length) await db.update(waMessages).set(patch).where(eq(waMessages.id, msg.id));
+}
+
 /**
- * Processa um webhook da Meta: grava mensagens recebidas (sem duplicar), trata pedidos de descadastro, atualiza a situação
- * e o custo das mensagens enviadas. Devolve as conversas que o agente deve responder.
+ * Webhook da Meta (direto ou 360dialog): grava mensagens recebidas, respostas da equipe pelo celular e situação/custo das
+ * enviadas. Devolve as conversas que o agente deve responder.
  */
-export async function handleWebhook(db: DB, payload: WebhookPayload) {
+export async function handleWebhook(db: DB, payload: WebhookPayload): Promise<WebhookResult> {
   const cfg = await getWaConfig(db);
-  const toReply = new Set<string>();
-  let received = 0, statuses = 0, echoes = 0;
+  const t = newTally();
   const myPhone = process.env.WHATSAPP_PHONE_NUMBER_ID;
   for (const entry of payload.entry ?? []) {
     for (const ch of entry.changes ?? []) {
@@ -189,71 +258,88 @@ export async function handleWebhook(db: DB, payload: WebhookPayload) {
       const names = new Map((v.contacts ?? []).map((c) => [c.wa_id ?? "", c.profile?.name ?? null]));
       for (const m of v.messages ?? []) {
         if (!m.from || !m.id) continue;
-        const waId = m.from.replace(/\D/g, "");
-        const t = inboundText(m);
-        const at = m.timestamp ? new Date(Number(m.timestamp) * 1000) : new Date();
-        const [c] = await db.insert(waContacts).values({ waId, profileName: names.get(m.from) ?? null, lastInboundAt: at })
-          .onConflictDoUpdate({ target: waContacts.waId, set: {
-            profileName: sql`coalesce(excluded.profile_name, ${waContacts.profileName})`,
-            lastInboundAt: sql`greatest(${waContacts.lastInboundAt}, excluded.last_inbound_at)`, updatedAt: new Date(),
-          } }).returning();
-        // Hora de chegada no servidor (ordena a conversa); a hora da Meta fica em lastInboundAt e decide a janela de 24 h.
-        const ins = await db.insert(waMessages).values({ contactId: c.id, direction: "in", waMessageId: m.id, kind: t.kind, body: t.body.slice(0, 4096), author: "cliente", status: "recebida" })
-          .onConflictDoNothing({ target: waMessages.waMessageId }).returning({ id: waMessages.id });
-        if (!ins.length) continue; // repetido
-        received++;
-        if (t.kind === "text" && isOptOut(t.body)) {
-          await db.update(waContacts).set({ consent: "recusado", consentAt: new Date(), consentSource: "Pediu para sair pelo WhatsApp", updatedAt: new Date() }).where(eq(waContacts.id, c.id));
-          await sendSystem(db, c, "Pronto, você não vai mais receber mensagens da Bluemotion por aqui. Se precisar de algo, é só escrever.");
-          continue;
-        }
-        if (!t.answerable) continue;
-        if (c.mode === "humano" && c.autoResumeAt && c.autoResumeAt.getTime() <= Date.now()) {
-          // A equipe respondeu pelo celular, mas ninguém escreveu de novo dentro da pausa: o agente volta.
-          await db.update(waContacts).set({ mode: "agente", handoffReason: null, handoffAt: null, autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, c.id));
-          toReply.add(c.id);
-        } else if (c.mode === "agente") toReply.add(c.id);
-        else await notifyTeam(db, c, "whatsapp_message", `Nova mensagem no WhatsApp: ${displayName(c)}`, t.body.slice(0, 160), `hora:${new Date().toISOString().slice(0, 13)}`);
+        const x = inboundText(m);
+        await ingestInbound(db, t, { waId: m.from.replace(/\D/g, ""), profileName: names.get(m.from) ?? null, waMessageId: m.id, ...x, at: m.timestamp ? new Date(Number(m.timestamp) * 1000) : new Date() });
       }
       for (const e of v.message_echoes ?? []) {
-        // Mensagem que a equipe mandou pelo aplicativo do celular: entra na conversa e o agente se cala por um tempo.
         const to = (e.to ?? "").replace(/\D/g, "");
         if (!to || !e.id) continue;
-        const t = inboundText(e);
-        const [c] = await db.insert(waContacts).values({ waId: to })
-          .onConflictDoUpdate({ target: waContacts.waId, set: { updatedAt: new Date() } }).returning();
-        const ins = await db.insert(waMessages).values({ contactId: c.id, direction: "out", waMessageId: e.id, kind: t.kind, body: t.body.slice(0, 4096), author: "app", status: "enviada", pricingType: "app", costE4: 0 })
-          .onConflictDoNothing({ target: waMessages.waMessageId }).returning({ id: waMessages.id });
-        if (!ins.length) continue;
-        echoes++;
-        const patch: Partial<typeof waContacts.$inferInsert> = { lastOutboundAt: new Date(), updatedAt: new Date() };
-        if (c.mode === "agente" || c.autoResumeAt) {
-          Object.assign(patch, { mode: "humano", handoffReason: APP_PAUSE_REASON, handoffAt: new Date(), autoResumeAt: new Date(Date.now() + cfg.appPauseHours * HOUR) });
-        }
-        await db.update(waContacts).set(patch).where(eq(waContacts.id, c.id));
+        const x = inboundText(e);
+        await ingestTeamEcho(db, cfg, t, { waId: to, waMessageId: e.id, kind: x.kind, body: x.body, author: "app" });
       }
       for (const s of v.statuses ?? []) {
         if (!s.id || !s.status) continue;
-        statuses++;
-        const [msg] = await db.select().from(waMessages).where(eq(waMessages.waMessageId, s.id));
-        if (!msg) continue;
-        const next = STATUS_PT[s.status] ?? msg.status;
-        const patch: Partial<typeof waMessages.$inferInsert> = {};
-        if ((STATUS_RANK[next] ?? 0) > (STATUS_RANK[msg.status] ?? 0)) { patch.status = next; patch.statusAt = new Date(); }
-        if (s.status === "failed") {
-          const e = s.errors?.[0];
-          patch.error = [e?.code, e?.title ?? e?.message, e?.error_data?.details].filter(Boolean).join(" · ") || "Falha na entrega";
-        }
-        if (s.pricing && msg.pricingType === null) {
-          patch.pricingCategory = s.pricing.category ?? null;
-          patch.pricingType = s.pricing.type ?? (s.pricing.billable ? "regular" : "free");
-          patch.costE4 = patch.pricingType === "regular" ? rateFor(cfg, s.pricing.category) : 0;
-        }
-        if (Object.keys(patch).length) await db.update(waMessages).set(patch).where(eq(waMessages.id, msg.id));
+        const e = s.errors?.[0];
+        await applyStatus(db, cfg, t, { waMessageId: s.id, status: s.status, pricing: s.pricing ?? null, error: e ? [e.code, e.title ?? e.message, e.error_data?.details].filter(Boolean).join(" · ") : null });
       }
     }
   }
-  return { toReply: [...toReply], received, statuses, echoes };
+  return done(t);
+}
+
+// --- Zernio -------------------------------------------------------------------------------------------------------------
+type ZAttachment = { type?: string };
+type ZMessage = {
+  conversationId?: string; platform?: string; platformMessageId?: string; direction?: "incoming" | "outgoing"; text?: string | null;
+  attachments?: ZAttachment[]; sentAt?: string; source?: string; sentVia?: string | null;
+  sender?: { id?: string; name?: string; phoneNumber?: string | null };
+};
+export type ZernioEvent = {
+  id?: string; event?: string; message?: ZMessage; statusAt?: string;
+  error?: { code?: number; title?: string; message?: string; details?: string; explanation?: string | null } | null;
+  pricing?: { billable?: boolean | null; category?: string | null; type?: string | null } | null;
+  conversation?: { id?: string; participantId?: string; participantName?: string };
+  account?: { id?: string; accountId?: string; platform?: string };
+  metadata?: Record<string, unknown> | null;
+};
+
+const Z_KIND: Record<string, { kind: string; label: string; answerable: boolean }> = {
+  image: { kind: "image", label: "[imagem]", answerable: true }, video: { kind: "video", label: "[vídeo]", answerable: true },
+  audio: { kind: "audio", label: "[áudio]", answerable: true }, file: { kind: "document", label: "[documento]", answerable: true },
+  sticker: { kind: "sticker", label: "[figurinha]", answerable: false }, share: { kind: "share", label: "[conteúdo compartilhado]", answerable: true },
+};
+function zernioText(m: ZMessage) {
+  const att = m.attachments?.[0]?.type;
+  const text = (m.text ?? "").trim();
+  if (!att) return { kind: "text", body: text, answerable: Boolean(text) };
+  const k = Z_KIND[att] ?? { kind: att, label: `[${att}]`, answerable: true };
+  return { kind: k.kind, body: text ? `${k.label} ${text}` : k.label, answerable: k.answerable };
+}
+const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "");
+
+/** Webhook da Zernio (um evento por chamada). Só eventos de WhatsApp da conta configurada. */
+export async function handleZernioEvent(db: DB, ev: ZernioEvent): Promise<WebhookResult> {
+  const t = newTally();
+  const m = ev.message;
+  const platform = m?.platform ?? ev.account?.platform;
+  if (!ev.event || !m || platform !== "whatsapp") return done(t);
+  const fixed = process.env.WHATSAPP_ZERNIO_ACCOUNT_ID;
+  const acc = ev.account?.accountId ?? ev.account?.id;
+  if (fixed && acc && acc !== fixed) return done(t);
+  const cfg = await getWaConfig(db);
+  const wamid = m.platformMessageId;
+  if (ev.event === "message.received") {
+    if (m.direction !== "incoming" || !wamid) return done(t);
+    const waId = digits(m.sender?.phoneNumber) || digits(ev.conversation?.participantId) || m.sender?.id || "";
+    if (!waId) return done(t);
+    await ingestInbound(db, t, { waId, profileName: m.sender?.name ?? ev.conversation?.participantName ?? null, waMessageId: wamid, ...zernioText(m), at: m.sentAt ? new Date(m.sentAt) : new Date(), conversationId: m.conversationId ?? ev.conversation?.id ?? null });
+  } else if (ev.event === "message.sent") {
+    // O que o próprio sistema envia volta aqui como sentVia "api": já está gravado. Só interessa a equipe fora do sistema.
+    if (!wamid) return done(t);
+    const fromPhone = m.source === "whatsapp_business_app";
+    const fromPanel = m.sentVia === "human";
+    if (!fromPhone && !fromPanel) return done(t);
+    const x = zernioText(m);
+    await ingestTeamEcho(db, cfg, t, { waId: digits(ev.conversation?.participantId) || null, conversationId: m.conversationId ?? ev.conversation?.id ?? null, waMessageId: wamid, kind: x.kind, body: x.body, author: fromPhone ? "app" : "painel" });
+  } else if (["message.delivered", "message.read", "message.played", "message.failed"].includes(ev.event)) {
+    if (!wamid) return done(t);
+    const e = ev.error;
+    await applyStatus(db, cfg, t, {
+      waMessageId: wamid, status: ev.event.slice("message.".length), pricing: ev.pricing ?? null,
+      error: e ? [e.code, e.title ?? e.message, e.explanation ?? e.details].filter(Boolean).join(" · ") : null,
+    });
+  }
+  return done(t);
 }
 
 // ---------------------------------------------------------------------------
@@ -335,7 +421,12 @@ async function notifyTeam(tx: Tx, c: Contact, kind: string, title: string, body:
   }
 }
 
-async function recordOut(db: DB, c: Contact, v: { body: string; author: "agente" | "equipe" | "sistema"; userId?: string | null; waMessageId?: string | null; templateName?: string | null; status: string; error?: string | null; kind?: string }) {
+const target = (c: Contact): WaTarget => ({ waId: c.waId, conversationId: c.providerConversationId });
+
+async function recordOut(db: DB, c: Contact, v: { body: string; author: "agente" | "equipe" | "sistema"; userId?: string | null; waMessageId?: string | null; conversationId?: string | null; templateName?: string | null; status: string; error?: string | null; kind?: string }) {
+  if (v.conversationId && v.conversationId !== c.providerConversationId) {
+    await db.update(waContacts).set({ providerConversationId: v.conversationId }).where(eq(waContacts.id, c.id));
+  }
   await db.insert(waMessages).values({ contactId: c.id, direction: "out", waMessageId: v.waMessageId ?? null, kind: v.kind ?? (v.templateName ? "template" : "text"), body: v.body, author: v.author, userId: v.userId ?? null, templateName: v.templateName ?? null, status: v.status, error: v.error ?? null });
   if (v.status !== "falhou") await db.update(waContacts).set({ lastOutboundAt: new Date(), updatedAt: new Date() }).where(eq(waContacts.id, c.id));
 }
@@ -343,7 +434,7 @@ async function recordOut(db: DB, c: Contact, v: { body: string; author: "agente"
 /** Mensagem automática curta do sistema (confirmação de descadastro). Só com a janela aberta. */
 async function sendSystem(db: DB, c: Contact, body: string) {
   if (!whatsappConfigured()) return;
-  try { await recordOut(db, c, { body, author: "sistema", waMessageId: await sendText(c.waId, body), status: "enviada" }); }
+  try { const r = await sendText(target(c), body); await recordOut(db, c, { body, author: "sistema", waMessageId: r.id, conversationId: r.conversationId, status: "enviada" }); }
   catch (e) { await recordOut(db, c, { body, author: "sistema", status: "falhou", error: (e as Error).message }); }
 }
 
@@ -405,7 +496,7 @@ async function replyOnce(db: DB, contactId: string): Promise<ReplyOutcome> {
     `Permissão para mensagens: ${c.consent === "aceito" ? "já aceitou" : c.consent === "recusado" ? "recusou (não peça de novo)" : c.consentAskedAt ? "já foi pedida (não peça de novo)" : "ainda não pedida"}`,
     `Você já respondeu nesta conversa: ${history.some((m) => m.author === "agente") ? "sim" : "não (apresente-se)"}`,
   ].join("\n");
-  const transcript = history.map((m) => `${m.direction === "in" ? "CLIENTE" : m.author === "equipe" || m.author === "app" ? "EQUIPE" : "BLUEMOTION"}: ${m.body}`).join("\n");
+  const transcript = history.map((m) => `${m.direction === "in" ? "CLIENTE" : m.author === "equipe" || m.author === "app" || m.author === "painel" ? "EQUIPE" : "BLUEMOTION"}: ${m.body}`).join("\n");
 
   let r: AgentReply | null = null;
   try {
@@ -425,8 +516,8 @@ async function replyOnce(db: DB, contactId: string): Promise<ReplyOutcome> {
   if (r.resposta) {
     if (lastIn.waMessageId) await markRead(lastIn.waMessageId);
     try {
-      const id = await sendText(c.waId, r.resposta);
-      await recordOut(db, c, { body: r.resposta, author: "agente", waMessageId: id, status: "enviada" });
+      const sent = await sendText(target(c), r.resposta);
+      await recordOut(db, c, { body: r.resposta, author: "agente", waMessageId: sent.id, conversationId: sent.conversationId, status: "enviada" });
     } catch (e) {
       await recordOut(db, c, { body: r.resposta, author: "agente", status: "falhou", error: (e as Error).message });
       await handoff(db, c, `O WhatsApp recusou a resposta automática: ${(e as WhatsAppError).message}`);
@@ -517,8 +608,8 @@ export async function runFollowups(db: DB, limit = 20) {
     if (!(await capAllows(db, cfg, cfg.ratesE4.marketing))) return { sent, skipped: "teto" as const };
     const first = (c.name ?? c.profileName ?? "").split(/\s+/)[0] || "tudo bem";
     try {
-      const id = await sendTemplate(c.waId, f.templateName, f.language, f.useName ? [first] : []);
-      await recordOut(db, c, { body: `[modelo ${f.templateName}]`, author: "agente", waMessageId: id, templateName: f.templateName, status: "enviada" });
+      const out = await sendTemplate(target(c), f.templateName, f.language, f.useName ? [first] : []);
+      await recordOut(db, c, { body: `[modelo ${f.templateName}]`, author: "agente", waMessageId: out.id, conversationId: out.conversationId, templateName: f.templateName, status: "enviada" });
       await db.update(waContacts).set({ lastFollowupAt: new Date(), followupCount: sql`${waContacts.followupCount} + 1`, updatedAt: new Date() }).where(eq(waContacts.id, c.id));
       sent++;
     } catch (e) {
@@ -570,10 +661,10 @@ export async function replyAsHuman(db: DB, actor: Actor, id: string, text: strin
   const c = await getContact(db, id);
   if (!whatsappConfigured()) throw new ValidationError("O WhatsApp ainda não está configurado no servidor.");
   if (!windowOpen(c)) throw new ValidationError("A janela de 24 h fechou: pelas regras do WhatsApp, só a própria pessoa reabre a conversa (ou um modelo aprovado, se ela aceitou receber mensagens).");
-  let waMessageId: string | null;
-  try { waMessageId = await sendText(c.waId, body); }
+  let sent: SendOutcome;
+  try { sent = await sendText(target(c), body); }
   catch (e) { throw new ValidationError(`O WhatsApp não aceitou o envio: ${(e as Error).message}`); }
-  await recordOut(db, c, { body, author: "equipe", userId: actor.userId, waMessageId, status: "enviada" });
+  await recordOut(db, c, { body, author: "equipe", userId: actor.userId, waMessageId: sent.id, conversationId: sent.conversationId, status: "enviada" });
   if (c.mode === "agente" || c.autoResumeAt) await db.update(waContacts).set({ mode: "humano", handoffReason: `Assumida por ${actor.name}`, handoffAt: new Date(), autoResumeAt: null }).where(eq(waContacts.id, id));
   await audit(db, actor, "whatsapp.reply", { entityType: "wa_contact", entityId: id });
 }
@@ -610,7 +701,7 @@ export async function whatsappOverview(tx: Tx, actor: Actor) {
   const [m] = await tx.select({
     inbound: sql<number>`count(*) filter (where ${waMessages.direction} = 'in')::int`,
     agent: sql<number>`count(*) filter (where ${waMessages.author} = 'agente' and ${waMessages.status} <> 'falhou')::int`,
-    team: sql<number>`count(*) filter (where ${waMessages.author} in ('equipe', 'app'))::int`,
+    team: sql<number>`count(*) filter (where ${waMessages.author} in ('equipe', 'app', 'painel'))::int`,
     failed: sql<number>`count(*) filter (where ${waMessages.direction} = 'out' and ${waMessages.status} = 'falhou')::int`,
   }).from(waMessages).where(gte(waMessages.createdAt, since));
   const [c] = await tx.select({

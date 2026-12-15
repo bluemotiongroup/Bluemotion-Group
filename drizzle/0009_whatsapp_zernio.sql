@@ -1,0 +1,1 @@
+ALTER TABLE "wa_contacts" ADD COLUMN "provider_conversation_id" text;

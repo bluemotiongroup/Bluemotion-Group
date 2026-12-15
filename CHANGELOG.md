@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.11.0] — 2026-12-15 — WhatsApp pela Zernio
+### Adicionado
+- **Provedor Zernio** (parceira oficial da Meta pela qual a Bluemotion ligou o número do aplicativo WhatsApp Business em coexistência). Basta `WHATSAPP_ZERNIO_API_KEY`: o sistema acha a conta de WhatsApp da chave, responde dentro da conversa da Zernio e abre conversa com modelo quando precisa.
+- Botão "Conectar o webhook na Zernio" em WhatsApp › Configurações: cria (ou atualiza) o webhook com os eventos de mensagem e um segredo gerado pelo sistema, e manda um evento de teste. O webhook confere a `X-Zernio-Signature` de cada chamada.
+- Mensagens da equipe pelo celular (`source: whatsapp_business_app`) ou pelo painel da Zernio (`sentVia: human`) entram na conversa e pausam o agente; o eco do que o próprio sistema enviou é ignorado. Entrega, leitura, falha e custo chegam pelos eventos da Zernio.
+- Migração `0009_whatsapp_zernio` (coluna `provider_conversation_id`).
+### Testes
+- 3 cenários novos da Zernio em `tests/integration/whatsapp.test.ts` (21 no arquivo).
+
 ## [0.10.1] — 2026-12-15
 ### Alterado
 - WhatsApp pela 360dialog: basta a variável `WHATSAPP_D360_API_KEY`. O provedor é escolhido pela presença da chave e o segredo do webhook é derivado dela com a `ENCRYPTION_KEY` do servidor (`WHATSAPP_PROVIDER` e `WHATSAPP_WEBHOOK_SECRET` ficam opcionais).
