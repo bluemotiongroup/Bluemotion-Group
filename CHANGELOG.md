@@ -13,6 +13,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões
 - Automações: verificar anúncios e criar cobranças (5 min), liberar vagas não pagas (hora em hora), telas fora do ar (15 min).
 - Bloco de imagem no adaptador de IA (Anthropic e OpenAI) para a verificação de artes.
 - Migração `0006_midia_led` (só acrescenta tabelas).
+### Corrigido
+- O worker confere a lista de automações a cada 5 minutos. Antes, se ele subisse antes do web cadastrar as automações de uma versão nova, elas só passavam a rodar no reinício seguinte; mudanças de horário e liga/desliga também passam a valer sem reiniciar.
 ### Testes
 - `tests/integration/midia-led.test.ts` (16 cenários, Asaas simulado sem rede e IA roteirizada) e E2E `tests/e2e/operacao-midia.spec.ts`.
 

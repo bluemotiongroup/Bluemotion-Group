@@ -20,20 +20,38 @@ async function main() {
   await boss.start();
 
   const db = getDb();
-  const list = await db.select().from(automations);
-  for (const a of list) {
-    const queue = `automation.${a.key}`;
-    await boss.createQueue(queue, { retryLimit: 2, retryDelay: 60, retryBackoff: true }).catch(() => undefined);
-    if (a.scheduleCron && a.enabled) await boss.schedule(queue, a.scheduleCron, { key: a.key }, { tz });
-    else await boss.unschedule(queue).catch(() => undefined);
-    await boss.work<{ key: string }>(queue, async (jobs) => {
-      for (const job of jobs) {
-        const r = await runAutomation(job.data.key, "schedule");
-        logger.info({ key: job.data.key, status: r.status }, "automação executada");
+  // As automações vêm do banco. O worker pode subir antes do web terminar o bootstrap de uma versão nova
+  // (que cadastra automações novas), então a lista é conferida de novo a cada 5 minutos: automações novas
+  // ganham fila e agendamento, e mudanças de horário ou de liga/desliga feitas na tela passam a valer.
+  const registered = new Set<string>();
+  const lastState = new Map<string, string>();
+  const syncAutomations = async () => {
+    const list = await db.select().from(automations);
+    for (const a of list) {
+      const queue = `automation.${a.key}`;
+      const state = `${a.scheduleCron ?? ""}|${a.enabled}`;
+      if (!registered.has(a.key)) {
+        await boss.createQueue(queue, { retryLimit: 2, retryDelay: 60, retryBackoff: true }).catch(() => undefined);
+        await boss.work<{ key: string }>(queue, async (jobs) => {
+          for (const job of jobs) {
+            const r = await runAutomation(job.data.key, "schedule");
+            logger.info({ key: job.data.key, status: r.status }, "automação executada");
+          }
+        });
+        registered.add(a.key);
       }
-    });
-    logger.info({ key: a.key, cron: a.scheduleCron, enabled: a.enabled }, "automação registrada");
-  }
+      if (lastState.get(a.key) !== state) {
+        if (a.scheduleCron && a.enabled) await boss.schedule(queue, a.scheduleCron, { key: a.key }, { tz });
+        else await boss.unschedule(queue).catch(() => undefined);
+        lastState.set(a.key, state);
+        logger.info({ key: a.key, cron: a.scheduleCron, enabled: a.enabled }, "automação registrada");
+      }
+    }
+  };
+  await syncAutomations();
+  await boss.createQueue("automations.sync", { retryLimit: 0 }).catch(() => undefined);
+  await boss.schedule("automations.sync", "*/5 * * * *", {}, { tz });
+  await boss.work("automations.sync", async () => { await syncAutomations(); });
 
   await boss.createQueue("maintenance.sessions").catch(() => undefined);
   await boss.schedule("maintenance.sessions", "17 3 * * *", {}, { tz });
