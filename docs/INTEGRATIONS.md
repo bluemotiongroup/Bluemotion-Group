@@ -69,6 +69,14 @@ Microsoft Teams (notificações) fica para a Fase 3, com permissões adicionais 
 - **Segurança:** a chave só existe na variável do servidor; o webhook é aceito apenas com o header `asaas-access-token` correto; eventos repetidos são ignorados pelo id (`media_payment_events`).
 - **Referência:** https://docs.asaas.com (consultada em 14/12/2026).
 
+## 2.2 WhatsApp — atendimento pelos agentes (0.9.0)
+- **Para que serve:** o agente de atendimento responde quem escreve para o número da Bluemotion, registra o lead no CRM (empresa, contato e oportunidade em "Primeiro contato"), avisa a equipe e passa a conversa para uma pessoa quando precisa. A equipe acompanha e responde em `/whatsapp`.
+- **API:** oficial da Meta (Cloud API). `POST /{PHONE_NUMBER_ID}/messages` com token Bearer; webhook verificado por `hub.verify_token`/`hub.challenge` e assinado com `X-Hub-Signature-256` (HMAC-SHA256 com o segredo do app). Endereço: `https://SEU-DOMINIO/api/whatsapp/webhook`, campo `messages`.
+- **Regras do WhatsApp aplicadas pelo sistema:** texto livre só dentro de 24 h da última mensagem da pessoa; a empresa só inicia conversa com quem aceitou receber mensagens, e com modelo aprovado; SAIR/PARAR/STOP descadastra na hora. Empresas pesquisadas sem permissão não são contatadas pelo WhatsApp.
+- **Custo:** a Meta cobra por mensagem entregue. O sistema usa o custo informado em cada mensagem (categoria e tipo) com a tabela configurada em `/whatsapp/configuracoes` (padrão: marketing R$ 0,3217; utilidade e serviço R$ 0,0350) e respeita o teto mensal, se definido.
+- **Variáveis:** `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (e opcional `WHATSAPP_GRAPH_VERSION`), nos serviços web e worker.
+- **Referência:** developers.facebook.com/documentation/business-messaging/whatsapp (consultada em 14/12/2026).
+
 ## 3. Fase 3 — integrações a implementar
 
 Para cada uma, a implementação começa pela conferência da documentação oficial **vigente** e do plano contratado. Nada abaixo foi presumido como liberado.

@@ -11,6 +11,7 @@ import { audit } from "../audit";
 import { logger } from "../logger";
 import { NotFoundError } from "../errors";
 import { ROUTINE_HANDLERS } from "../agents/routines";
+import { processPendingConversations, runFollowups } from "../whatsapp/conversations";
 import { expireUnpaid, offlineScreens, processPendingReviews } from "../media/bookings";
 
 type Result = { notificacoes: number; itens: number; detalhes?: unknown };
@@ -134,6 +135,8 @@ const handlers: Record<string, Handler> = {
   "midia.verificar_anuncios": async (_tx, p) => { const r = await processPendingReviews(getDb(), Number(p.max ?? 5)); return { notificacoes: 0, itens: r.itens, detalhes: r }; },
   "midia.expirar_reservas": async () => { const r = await expireUnpaid(getDb()); return { notificacoes: 0, itens: r.itens, detalhes: r }; },
   "midia.telas_fora_do_ar": async () => { const r = await offlineScreens(getDb()); return { notificacoes: r.notificacoes, itens: r.itens }; },
+  "whatsapp.responder_pendentes": async (_tx, p) => { const r = await processPendingConversations(getDb(), Number(p.max ?? 10)); return { notificacoes: 0, itens: Object.values(r).reduce((a, b) => a + b, 0), detalhes: r }; },
+  "whatsapp.retomar_conversas": async (_tx, p) => { const r = await runFollowups(getDb(), Number(p.max ?? 20)); return { notificacoes: 0, itens: r.sent, detalhes: r }; },
 };
 
 export function hasHandler(key: string) { return key in handlers; }

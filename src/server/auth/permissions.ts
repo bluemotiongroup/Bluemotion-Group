@@ -41,6 +41,9 @@ export const PERMISSIONS = {
   "company.manage": "Pausar agentes, alterar tetos de autonomia e a matriz de autonomia",
   "media.view": "Ver a mídia LED: telas, ocupação, reservas e receita",
   "media.manage": "Cadastrar telas, preços e regras da venda automática de anúncios",
+  "whatsapp.view": "Ver as conversas do WhatsApp atendidas pelos agentes",
+  "whatsapp.reply": "Assumir conversas do WhatsApp e responder pelo sistema",
+  "whatsapp.manage": "Configurar o atendimento por WhatsApp: conhecimento, teto de gasto e retomada de conversas",
   "jarvis.authorize_agents": "Autorizar ações preparadas por agentes de IA",
   "jarvis.view_costs": "Ver custos de IA",
   "memory.manage": "Gerenciar memória da empresa",
@@ -71,7 +74,7 @@ export const DEFAULT_ROLES: Record<string, { name: string; description: string; 
   },
   comercial: {
     name: "Comercial", description: "CRM, clientes e propostas",
-    permissions: [...base, ...commercialCore, "proposals.view_costs", "projects.edit", "services.manage", "company.view", "company.assign"],
+    permissions: [...base, ...commercialCore, "proposals.view_costs", "projects.edit", "services.manage", "company.view", "company.assign", "whatsapp.view", "whatsapp.reply"],
   },
   marketing: {
     name: "Marketing", description: "Projetos de marketing, clientes e tarefas",
@@ -116,4 +119,6 @@ export const PERMISSION_GRANTS: { id: string; roles: string[]; permissions: Perm
   { id: "0.6.0-empresa-gestores", roles: ["comercial", "operacoes"], permissions: ["company.view", "company.assign"] },
   { id: "0.8.0-midia", roles: ["direcao"], permissions: ["media.view", "media.manage"] },
   { id: "0.8.0-midia-leitura", roles: ["comercial", "financeiro"], permissions: ["media.view"] },
+  { id: "0.9.0-whatsapp", roles: ["direcao"], permissions: ["whatsapp.view", "whatsapp.reply", "whatsapp.manage"] },
+  { id: "0.9.0-whatsapp-comercial", roles: ["comercial"], permissions: ["whatsapp.view", "whatsapp.reply"] },
 ];

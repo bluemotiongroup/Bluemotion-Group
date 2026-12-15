@@ -2,6 +2,19 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.9.0] — 2026-12-15 — Agentes no WhatsApp
+### Adicionado
+- **WhatsApp pela API oficial da Meta** (`/whatsapp`, permissões `whatsapp.view`, `whatsapp.reply`, `whatsapp.manage`): o agente de atendimento responde sozinho quem escreve para a Bluemotion, com base nos serviços cadastrados, nas telas de LED com preço e no texto que a direção escreve. Ele se apresenta como assistente virtual, não fecha negócio, não dá desconto nem promete prazo.
+- **Lead automático no CRM:** quando a pessoa informa nome (ou empresa) e o que precisa, o sistema cria a empresa, o contato e a oportunidade em "Primeiro contato" e avisa a equipe comercial.
+- **Passagem para a equipe:** pedido de humano, reclamação, negociação, assunto fora do conhecimento, falha da IA ou do envio, teto atingido ou conversa longa (30 respostas em 24 h) colocam a conversa com a equipe e o agente fica quieto. A equipe assume, responde pelo sistema e devolve ao agente.
+- **Permissão e descadastro:** o agente pergunta uma vez se pode mandar novidades; só registra "aceitou" com um sim claro. SAIR, PARAR ou STOP descadastram na hora.
+- **Retomada de conversas** (desligada por padrão): modelo aprovado enviado só a quem aceitou, de segunda a sábado das 9h às 18h, uma vez por pessoa, e só com teto mensal definido.
+- **Custo e teto:** custo de cada mensagem pela categoria informada pela Meta, gasto estimado do mês na tela e teto mensal opcional.
+- Webhook `/api/whatsapp/webhook` com verificação do token e da assinatura; mensagens repetidas são ignoradas; a resposta sai na hora (após 4 s, para juntar mensagens seguidas) e a automação "Responder mensagens pendentes" (a cada 2 min) cobre o que ficar para trás.
+- Migração `0007_whatsapp` (só acrescenta tabelas).
+### Testes
+- `tests/integration/whatsapp.test.ts` (14 cenários, Meta simulada sem rede e IA roteirizada) e E2E `tests/e2e/operacao-whatsapp.spec.ts`.
+
 ## [0.8.0] — 2026-12-15 — Mídia LED com venda automática
 ### Adicionado
 - **Mídia LED** (`/midia`, permissões `media.view` e `media.manage`): pontos (ParkCity Sumaré, shopping de Mogi Mirim e painel do centro de Sumaré, informados pelo proprietário), telas com tamanho, inserção, ciclo, horário e preço por semana, ocupação do dia, situação de conexão de cada tela, reservas e receita.

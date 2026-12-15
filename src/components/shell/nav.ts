@@ -9,6 +9,7 @@ export const NAV: NavItem[] = [
   { href: "/empresa/escritorio", label: "Escritório 3D", icon: "box", perm: "company.view" },
   { href: "/comercial", label: "Comercial", icon: "kanban", perm: "crm.view" },
   { href: "/comercial/resultados", label: "Resultados comerciais", icon: "chart", perm: "crm.view" },
+  { href: "/whatsapp", label: "WhatsApp", icon: "message", perm: "whatsapp.view" },
   { href: "/midia", label: "Mídia LED", icon: "monitor", perm: "media.view" },
   { href: "/clientes", label: "Clientes", icon: "building", perm: "clients.view" },
   { href: "/propostas", label: "Propostas", icon: "file", perm: "proposals.view" },

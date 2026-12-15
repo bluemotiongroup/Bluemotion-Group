@@ -1054,3 +1054,63 @@ export const mediaPaymentEvents = pgTable("media_payment_events", {
   paymentId: text("payment_id"),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// WhatsApp (API oficial da Meta) — atendimento pelos agentes (0.9.0)
+// ---------------------------------------------------------------------------
+export const waMode = pgEnum("wa_mode", ["agente", "humano"]);
+export const waConsent = pgEnum("wa_consent", ["nao_informado", "aceito", "recusado"]);
+export const waDirection = pgEnum("wa_direction", ["in", "out"]);
+
+/** Uma pessoa que fala com a Bluemotion pelo WhatsApp (uma conversa contínua por número). */
+export const waContacts = pgTable("wa_contacts", {
+  id: id(),
+  /** Número no formato do WhatsApp (só dígitos, com DDI). */
+  waId: text("wa_id").notNull().unique(),
+  profileName: text("profile_name"),
+  /** Nome informado na conversa. */
+  name: text("name"),
+  companyId: uuid("company_id").references(() => companies.id),
+  contactId: uuid("contact_id").references(() => contacts.id),
+  opportunityId: uuid("opportunity_id").references(() => opportunities.id),
+  /** agente = a IA responde; humano = alguém da equipe assumiu e a IA fica quieta. */
+  mode: waMode("mode").notNull().default("agente"),
+  handoffReason: text("handoff_reason"),
+  handoffAt: timestamp("handoff_at", { withTimezone: true }),
+  /** Permissão para a empresa iniciar conversa (regra do WhatsApp). */
+  consent: waConsent("consent").notNull().default("nao_informado"),
+  consentAt: timestamp("consent_at", { withTimezone: true }),
+  consentSource: text("consent_source"),
+  consentAskedAt: timestamp("consent_asked_at", { withTimezone: true }),
+  lastInboundAt: timestamp("last_inbound_at", { withTimezone: true }),
+  lastOutboundAt: timestamp("last_outbound_at", { withTimezone: true }),
+  lastFollowupAt: timestamp("last_followup_at", { withTimezone: true }),
+  followupCount: smallint("followup_count").notNull().default(0),
+  /** Trava de processamento (evita duas respostas ao mesmo tempo). */
+  processingAt: timestamp("processing_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("wa_contacts_inbound_idx").on(t.lastInboundAt)]);
+
+export const waMessages = pgTable("wa_messages", {
+  id: id(),
+  contactId: uuid("contact_id").notNull().references(() => waContacts.id),
+  direction: waDirection("direction").notNull(),
+  /** Id da mensagem no WhatsApp (deduplica webhooks repetidos). */
+  waMessageId: text("wa_message_id").unique(),
+  kind: text("kind").notNull().default("text"),
+  body: text("body").notNull().default(""),
+  /** cliente | agente | equipe | sistema */
+  author: text("author").notNull(),
+  userId: uuid("user_id").references(() => users.id),
+  templateName: text("template_name"),
+  /** recebida | enviada | entregue | lida | falhou */
+  status: text("status").notNull(),
+  error: text("error"),
+  pricingCategory: text("pricing_category"),
+  pricingType: text("pricing_type"),
+  /** Custo estimado em décimos de milésimo de real (R$ 0,0350 = 350). */
+  costE4: integer("cost_e4"),
+  statusAt: timestamp("status_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("wa_messages_contact_idx").on(t.contactId, t.createdAt), index("wa_messages_created_idx").on(t.createdAt)]);

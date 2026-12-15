@@ -71,6 +71,16 @@ export const AUTOMATION_DEFINITIONS = [
     description: "A cada 15 minutos, no horário de funcionamento: avisa a direção quando uma tela para de buscar a programação.",
     scheduleCron: "*/15 * * * *", params: {}, autonomyLevel: 1,
   },
+  {
+    key: "whatsapp.responder_pendentes", category: "WhatsApp", name: "Responder mensagens pendentes",
+    description: "A cada 2 minutos: o agente de atendimento responde mensagens do WhatsApp que ficaram sem resposta (rede de segurança; a resposta normal sai na hora).",
+    scheduleCron: "*/2 * * * *", params: { max: 10 }, autonomyLevel: 3,
+  },
+  {
+    key: "whatsapp.retomar_conversas", category: "WhatsApp", name: "Retomar conversas paradas",
+    description: "De hora em hora, de segunda a sábado das 9h às 18h: envia o modelo aprovado a quem aceitou receber mensagens e parou de responder. Desligada até a direção ligar e definir um teto.",
+    scheduleCron: "20 9-18 * * 1-6", params: { max: 20 }, autonomyLevel: 3,
+  },
 ] as const;
 
 export type AutomationKey = (typeof AUTOMATION_DEFINITIONS)[number]["key"];

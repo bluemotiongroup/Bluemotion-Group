@@ -42,6 +42,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL: DB, APP_ENV: "development", APP_URL: `http://localhost:${PORT}`, LOG_LEVEL: "warn", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", MS_CLIENT_ID: "" },
+    env: { DATABASE_URL: DB, APP_ENV: "development", APP_URL: `http://localhost:${PORT}`, LOG_LEVEL: "warn", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", MS_CLIENT_ID: "",
+      // WhatsApp de teste: o webhook aceita só o que vier assinado com este segredo. Nada sai para a Meta (sem IA, o agente não responde).
+      WHATSAPP_ACCESS_TOKEN: "e2e", WHATSAPP_PHONE_NUMBER_ID: "e2e-phone", WHATSAPP_APP_SECRET: "e2e-segredo-whatsapp", WHATSAPP_VERIFY_TOKEN: "e2e-verifica" },
   },
 });

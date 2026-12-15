@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 14/12/2026 · **Versão:** 0.8.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 14/12/2026 · **Versão:** 0.9.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
@@ -8,6 +8,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
+- A 0.9.0 coloca os **agentes no WhatsApp** (API oficial da Meta): atendimento automático, lead no CRM, passagem para a equipe, permissão e descadastro, retomada opcional com teto. Ativação depende do proprietário: app e número na Meta, variáveis `WHATSAPP_*` no Railway e o webhook.
 - A 0.8.0 acrescenta a **Mídia LED com venda automática**: página pública `/anuncie`, verificação da arte por regras e IA, cobrança e nota pelo Asaas, webhook, player por link em cada tela e comprovante de exibição. Ativação depende do proprietário: chave e webhook do Asaas, cadastro das telas com preço e o link do player no software de cada tela.
 - Diagnóstico completo e plano de 14 fases: documento "Bluemotion Autonomous Company — diagnóstico e plano" (entregue junto com esta versão).
 
@@ -67,9 +68,11 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 
 - 0.7.0: typecheck ok, **101/101** testes (12 novos em `operacao-comercial.test.ts`), **7/7** E2E (novo: `operacao-comercial.spec.ts`), build ok.
 
+- 0.9.0: typecheck ok, **131/131** testes (14 novos em `whatsapp.test.ts`), **9/9** E2E (novo: `operacao-whatsapp.spec.ts`), build ok.
 - 0.8.0: typecheck ok, **117/117** testes (16 novos em `midia-led.test.ts`), **8/8** E2E (novo: `operacao-midia.spec.ts`), build ok.
 
 ## 5. Problemas conhecidos
+- WhatsApp: áudio, imagem e documento não são lidos pelo agente (ele pede para escrever). Avisos da reserva de mídia pelo WhatsApp ainda não existem (exigiriam modelos aprovados).
 - Mídia LED: o formulário público de reserva não foi exercitado no navegador (o ambiente de teste não tem Asaas nem IA, então as vendas ficam fechadas); o fluxo do servidor está coberto pelos testes de integração. Só imagens estáticas (vídeo exige armazenamento de arquivos, fora do banco).
 - Restrição "produtos vendidos no shopping": aplicada em todas as telas por padrão (inclusive o painel do centro), até o proprietário dizer o contrário; a lista de Mogi Mirim é a de um shopping típico, sem a lista de lojas oficial.
 - Pesquisa web dos agentes testada com respostas simuladas da API; a busca real depende de habilitar no Console da Anthropic.

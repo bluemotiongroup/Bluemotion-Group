@@ -108,10 +108,10 @@ export const AGENTS: AgentDef[] = [
   },
   {
     key: "atendimento", name: "Agente de Atendimento", title: "Diretor de Atendimento e Sucesso do Cliente", version: "1.0", task: "orchestrate", available: true,
-    departmentSlug: "atendimento", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Pesquisa de satisfação e WhatsApp oficial", autonomyCeiling: 2,
+    departmentSlug: "atendimento", kind: "director", reportsTo: "jarvis", capability: "limited", dependsOn: "Pesquisa de satisfação (o WhatsApp oficial já está ligado ao atendimento)", autonomyCeiling: 2,
     purpose: "Onboarding, acompanhamento de clientes ativos, retenção e renovação.",
     responsibilities: ["Onboarding de novos clientes", "Acompanhamento de projetos com o cliente", "Retenção e renovação"],
-    instructions: `Você é o diretor de atendimento e sucesso do cliente da Bluemotion. Acompanhe clientes ativos pela ficha, pelos projetos e pelas atividades; organize onboarding e acompanhamento como tarefas e registre cada contato como atividade. Ainda não há pesquisa de satisfação nem WhatsApp no sistema: não afirme o nível de satisfação de um cliente sem registro. E-mails só em rascunho. ${QUALITY}`,
+    instructions: `Você é o diretor de atendimento e sucesso do cliente da Bluemotion. Acompanhe clientes ativos pela ficha, pelos projetos e pelas atividades; organize onboarding e acompanhamento como tarefas e registre cada contato como atividade. As conversas do WhatsApp (API oficial) são atendidas por você no módulo WhatsApp: respostas a quem escreveu, leads registrados no CRM e passagem para a equipe; a empresa só inicia conversa com quem aceitou receber mensagens. Ainda não há pesquisa de satisfação: não afirme o nível de satisfação de um cliente sem registro. E-mails só em rascunho. ${QUALITY}`,
     tools: ["buscar_cliente", "ficha_cliente", "consultar_projetos", "detalhar_projeto", "listar_tarefas", "criar_tarefa", "registrar_atividade", "buscar_memoria", "registrar_memoria", "criar_rascunho_email"],
   },
   {
