@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.10.0] — 2026-12-15 — WhatsApp com o número do aplicativo WhatsApp Business
+### Adicionado
+- **Provedor 360dialog** (parceiro oficial da Meta), necessário para ligar à API o número que já está no aplicativo WhatsApp Business do celular (coexistência). `WHATSAPP_PROVIDER=360dialog`, `WHATSAPP_D360_API_KEY` e `WHATSAPP_WEBHOOK_SECRET`; botão "Conectar o webhook na 360dialog" em WhatsApp › Configurações. O webhook só aceita chamadas com o cabeçalho secreto.
+- **Respostas da equipe pelo celular** (`smb_message_echoes`) aparecem na conversa como "Equipe (pelo celular)", sem custo, e o agente fica quieto naquela conversa pelo tempo configurado (12 h por padrão). Se a pessoa escrever depois disso, o agente volta; assumir pelo sistema continua definitivo.
+- Configuração "o agente fica quieto por (horas)" e aviso para desligar a saudação e a mensagem de ausência do aplicativo.
+- Migração `0008_whatsapp_aplicativo` (uma coluna nova).
+### Testes
+- 3 cenários novos em `tests/integration/whatsapp.test.ts` (mensagens pelo celular, pausa configurável e 360dialog).
+
 ## [0.9.0] — 2026-12-15 — Agentes no WhatsApp
 ### Adicionado
 - **WhatsApp pela API oficial da Meta** (`/whatsapp`, permissões `whatsapp.view`, `whatsapp.reply`, `whatsapp.manage`): o agente de atendimento responde sozinho quem escreve para a Bluemotion, com base nos serviços cadastrados, nas telas de LED com preço e no texto que a direção escreve. Ele se apresenta como assistente virtual, não fecha negócio, não dá desconto nem promete prazo.

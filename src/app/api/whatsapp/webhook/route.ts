@@ -1,12 +1,12 @@
 import { after } from "next/server";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logger";
-import { signatureOk, verifyChallenge } from "@/server/whatsapp/cloud";
+import { verifyChallenge, webhookAuthOk } from "@/server/whatsapp/cloud";
 import { handleWebhook, processContact, type WebhookPayload } from "@/server/whatsapp/conversations";
 
 export const dynamic = "force-dynamic";
 
-/** Verificação do webhook pela Meta (hub.mode, hub.verify_token, hub.challenge). */
+/** Verificação do webhook pela Meta (hub.mode, hub.verify_token, hub.challenge). Na 360dialog não é usada. */
 export async function GET(req: Request) {
   const challenge = verifyChallenge(new URL(req.url).searchParams);
   if (challenge === null) return new Response("forbidden", { status: 403 });
@@ -14,13 +14,14 @@ export async function GET(req: Request) {
 }
 
 /**
- * Mensagens e situações de entrega do WhatsApp. Só aceita chamadas assinadas com o segredo do app (X-Hub-Signature-256).
+ * Mensagens, situações de entrega e mensagens enviadas pelo aplicativo do celular (coexistência). Só aceita chamadas
+ * autenticadas: assinatura X-Hub-Signature-256 (Meta direto) ou o cabeçalho secreto do sistema (360dialog).
  * Grava e responde 200 na hora; a resposta do agente sai logo depois (alguns segundos, para juntar mensagens seguidas).
  * Se ela não sair, a automação de mensagens pendentes responde em até 2 minutos.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!signatureOk(raw, req.headers.get("x-hub-signature-256"))) return Response.json({ error: "assinatura inválida" }, { status: 401 });
+  if (!webhookAuthOk(raw, req.headers)) return Response.json({ error: "não autorizado" }, { status: 401 });
   let payload: WebhookPayload;
   try { payload = JSON.parse(raw); } catch { return Response.json({ error: "json inválido" }, { status: 400 }); }
   const db = getDb();

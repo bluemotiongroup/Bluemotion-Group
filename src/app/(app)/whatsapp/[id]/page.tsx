@@ -30,7 +30,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           {c.consent !== "recusado" && <ActionButton variant="ghost" action={optOutAction.bind(null, c.id)} confirm="Registrar que esta pessoa não quer receber mensagens da Bluemotion?">Não quer mensagens</ActionButton>}
         </> : undefined} />
 
-      {c.mode === "humano" && <Notice tone="pending"><b>Com a equipe:</b> {c.handoffReason ?? "assumida"}. O agente não responde até alguém devolver a conversa.</Notice>}
+      {c.mode === "humano" && (c.autoResumeAt
+        ? <Notice tone="pending"><b>Respondida pela equipe no celular.</b> O agente fica quieto até {formatDateTime(c.autoResumeAt)}; se a pessoa escrever depois disso, ele volta a responder.</Notice>
+        : <Notice tone="pending"><b>Com a equipe:</b> {c.handoffReason ?? "assumida"}. O agente não responde até alguém devolver a conversa.</Notice>)}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Panel title="Conversa">

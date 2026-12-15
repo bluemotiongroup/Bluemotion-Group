@@ -1,0 +1,1 @@
+ALTER TABLE "wa_contacts" ADD COLUMN "auto_resume_at" timestamp with time zone;

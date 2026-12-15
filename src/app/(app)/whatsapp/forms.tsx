@@ -1,9 +1,9 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ActionForm } from "@/components/forms";
 import { Field, Input, Textarea } from "@/components/ui";
-import { replyAction, saveConfigAction } from "./actions";
+import { connectWebhookAction, replyAction, saveConfigAction } from "./actions";
+import { ActionButton, ActionForm } from "@/components/forms";
 
 /** Atualiza a conversa sozinha (mensagens novas e respostas do agente). */
 export function AutoRefresh({ seconds }: { seconds: number }) {
@@ -21,7 +21,7 @@ export function ReplyForm({ id }: { id: string }) {
 }
 
 type Cfg = {
-  autoReply: boolean; knowledge: string; monthlyCap: string;
+  autoReply: boolean; knowledge: string; monthlyCap: string; appPauseHours: number;
   followup: { enabled: boolean; templateName: string; language: string; useName: boolean; afterHours: number; maxPerContact: number };
   rates: { service: string; utility: string; marketing: string };
 };
@@ -36,6 +36,10 @@ export function ConfigForm({ cfg, canManage }: { cfg: Cfg; canManage: boolean })
 
           <Field label="O que o atendimento pode informar" hint="Horário, endereço, portfólio, cidades atendidas, preços que podem ser divulgados. O agente não inventa nada além disto, dos serviços cadastrados e das telas de LED com preço." error={e.knowledge}>
             <Textarea name="knowledge" defaultValue={cfg.knowledge} className="min-h-48" maxLength={8000} />
+          </Field>
+
+          <Field label="Quando alguém da equipe responde pelo celular, o agente fica quieto naquela conversa por (horas)" hint="Depois disso, se a pessoa escrever de novo, o agente volta a responder." error={e.appPauseHours}>
+            <Input name="appPauseHours" type="number" min={1} max={168} defaultValue={cfg.appPauseHours} className="max-w-32" />
           </Field>
 
           <div className="grid gap-3 sm:grid-cols-4">
@@ -60,4 +64,8 @@ export function ConfigForm({ cfg, canManage }: { cfg: Cfg; canManage: boolean })
       )}
     </ActionForm>
   );
+}
+
+export function ConnectWebhookButton() {
+  return <ActionButton action={connectWebhookAction}>Conectar o webhook na 360dialog</ActionButton>;
 }

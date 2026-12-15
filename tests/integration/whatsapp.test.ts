@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import { activities, companies, notifications, opportunities, pipelineStages, settings, waContacts, waMessages } from "@/server/db/schema";
 import { setProviderOverride } from "@/server/ai/router";
-import { setWhatsAppFetch, signatureOk, verifyChallenge } from "@/server/whatsapp/cloud";
+import { WEBHOOK_HEADER, connectD360Webhook, sendText, setWhatsAppFetch, signatureOk, verifyChallenge, webhookAuthOk, whatsappConfigured } from "@/server/whatsapp/cloud";
 import {
   WA_CONFIG_KEY, handleWebhook, isOptOut, monthSpendE4, getWaConfig, parseAgentReply, processContact, processPendingConversations,
   releaseToAgent, replyAsHuman, runFollowups, saveWaConfig, takeOver, type WebhookPayload,
@@ -18,14 +18,14 @@ import { ScriptedProvider, makeUser, text, uid } from "../helpers";
  */
 const db = () => getDb();
 const PHONE_ID = "106540352242922";
-type Call = { url: string; body: any };
+type Call = { url: string; body: any; headers: Record<string, string> };
 let calls: Call[] = [];
 let seq = 0;
 function mockMeta(opts: { fail?: boolean } = {}) {
   calls = [];
   setWhatsAppFetch((async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
-    calls.push({ url: String(url), body });
+    calls.push({ url: String(url), body, headers: (init.headers ?? {}) as Record<string, string> });
     if (body.status === "read") return new Response(JSON.stringify({ success: true }), { status: 200 });
     if (opts.fail) return new Response(JSON.stringify({ error: { message: "(#131047) Re-engagement message", code: 131047 } }), { status: 400 });
     return new Response(JSON.stringify({ messaging_product: "whatsapp", contacts: [{ input: body.to, wa_id: body.to }], messages: [{ id: `wamid.out.${++seq}` }] }), { status: 200 });
@@ -283,5 +283,78 @@ describe("custo, teto e equipe", () => {
     calls = [];
     await runFollowups(db(), 500);
     expect(sends().filter((s) => s.body.to === yes)).toHaveLength(0); // uma vez só
+  });
+});
+
+describe("número no aplicativo WhatsApp Business (coexistência) e 360dialog", () => {
+  function echo(to: string, body: string, id = `wamid.echo.${uid()}`): WebhookPayload {
+    return { entry: [{ changes: [{ field: "smb_message_echoes", value: { metadata: { phone_number_id: PHONE_ID }, message_echoes: [{ from: "5519000000000", to, id, timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body } } as never] } }] }] };
+  }
+
+  it("resposta da equipe pelo celular entra na conversa, cala o agente e ele volta depois da pausa", async () => {
+    const wa = phone();
+    await handleWebhook(db(), inbound(wa, "Bom dia, quanto custa o painel?"));
+    const c = await contactOf(wa);
+    const id = `wamid.echo.${uid()}`;
+    const r = await handleWebhook(db(), echo(wa, "Bom dia! Já te mando a tabela.", id));
+    expect(r.echoes).toBe(1);
+    expect((await handleWebhook(db(), echo(wa, "Bom dia! Já te mando a tabela.", id))).echoes).toBe(0); // repetido
+    const paused = await contactOf(wa);
+    expect(paused.mode).toBe("humano");
+    expect(paused.handoffReason).toContain("aplicativo");
+    expect(paused.autoResumeAt!.getTime()).toBeGreaterThan(Date.now() + 11 * 3_600_000);
+    const last = (await messagesOf(c.id)).at(-1)!;
+    expect(last).toMatchObject({ direction: "out", author: "app", costE4: 0, pricingType: "app" });
+    // Respondida: o agente não responde a mensagem que a equipe já respondeu.
+    setProviderOverride({ provider: new ScriptedProvider([]) });
+    expect(await processContact(db(), c.id)).toBe("humano");
+
+    // Dentro da pausa, mensagem nova vai para a equipe.
+    expect((await handleWebhook(db(), inbound(wa, "Obrigado!"))).toReply).toEqual([]);
+    // Pausa vencida: mensagem nova volta para o agente.
+    await db().update(waContacts).set({ autoResumeAt: new Date(Date.now() - 1000) }).where(eq(waContacts.id, c.id));
+    const back = await handleWebhook(db(), inbound(wa, "Ainda está aí?"));
+    expect(back.toReply).toEqual([c.id]);
+    expect((await contactOf(wa))).toMatchObject({ mode: "agente", autoResumeAt: null });
+
+    // Assumir pelo sistema é definitivo: sem volta automática.
+    await handleWebhook(db(), echo(wa, "Oi de novo"));
+    await db().transaction((tx) => takeOver(tx, seller, c.id));
+    expect((await contactOf(wa)).autoResumeAt).toBeNull();
+  });
+
+  it("pausa configurável pela direção", async () => {
+    await saveWaConfig(db(), owner, { autoReply: true, followupEnabled: false, appPauseHours: 2 } as never);
+    const wa = phone();
+    await handleWebhook(db(), inbound(wa, "Oi"));
+    await handleWebhook(db(), echo(wa, "Oi, tudo bem?"));
+    const c = await contactOf(wa);
+    expect(c.autoResumeAt!.getTime()).toBeLessThan(Date.now() + 2 * 3_600_000 + 5_000);
+    expect(c.autoResumeAt!.getTime()).toBeGreaterThan(Date.now() + 2 * 3_600_000 - 60_000);
+  });
+
+  it("360dialog: envia pela API do parceiro, aceita só o webhook com o cabeçalho secreto e conecta o webhook", async () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, { WHATSAPP_PROVIDER: "360dialog", WHATSAPP_D360_API_KEY: "d360-chave-teste", WHATSAPP_WEBHOOK_SECRET: "segredo-do-webhook-1234567890" });
+    delete process.env.WHATSAPP_ACCESS_TOKEN;
+    try {
+      expect(whatsappConfigured()).toBe(true);
+      const h = new Headers({ [WEBHOOK_HEADER]: "segredo-do-webhook-1234567890" });
+      expect(webhookAuthOk("{}", h)).toBe(true);
+      expect(webhookAuthOk("{}", new Headers({ [WEBHOOK_HEADER]: "errado" }))).toBe(false);
+      expect(webhookAuthOk("{}", new Headers())).toBe(false);
+
+      await sendText("5519999990000", "Olá");
+      expect(calls[0].url).toBe("https://waba-v2.360dialog.io/messages");
+      expect(calls[0].headers["D360-API-KEY"]).toBe("d360-chave-teste");
+      expect(calls[0].headers.authorization).toBeUndefined();
+
+      await connectD360Webhook("https://exemplo.up.railway.app/api/whatsapp/webhook");
+      expect(calls[1].url).toBe("https://waba-v2.360dialog.io/v1/configs/webhook");
+      expect(calls[1].body).toEqual({ url: "https://exemplo.up.railway.app/api/whatsapp/webhook", headers: { [WEBHOOK_HEADER]: "segredo-do-webhook-1234567890" } });
+    } finally {
+      for (const k of ["WHATSAPP_PROVIDER", "WHATSAPP_D360_API_KEY", "WHATSAPP_WEBHOOK_SECRET"]) delete process.env[k];
+      Object.assign(process.env, { WHATSAPP_ACCESS_TOKEN: saved.WHATSAPP_ACCESS_TOKEN });
+    }
   });
 });

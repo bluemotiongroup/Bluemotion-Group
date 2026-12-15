@@ -4,7 +4,7 @@ export const CONSENT = {
   nao_informado: { label: "Permissão não pedida", tone: "neutral" },
 } as const;
 
-export const AUTHOR: Record<string, string> = { cliente: "Cliente", agente: "Agente de atendimento", equipe: "Equipe", sistema: "Automático" };
+export const AUTHOR: Record<string, string> = { cliente: "Cliente", agente: "Agente de atendimento", equipe: "Equipe (pelo sistema)", app: "Equipe (pelo celular)", sistema: "Automático" };
 export const STATUS: Record<string, string> = { recebida: "recebida", enviada: "enviada", entregue: "entregue", lida: "lida", falhou: "não entregue" };
 
 /** Valores em décimos de milésimo de real. */

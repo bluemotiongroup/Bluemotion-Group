@@ -57,6 +57,13 @@
       "when": 1797297278340,
       "tag": "0007_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797336253748,
+      "tag": "0008_whatsapp_aplicativo",
+      "breakpoints": true
     }
   ]
 }

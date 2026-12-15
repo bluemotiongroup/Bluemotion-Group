@@ -37,6 +37,8 @@ export type WaConfig = {
   knowledge: string;
   /** Teto de gasto mensal com mensagens (centavos). null = sem teto. */
   monthlyCapCents: number | null;
+  /** Quando a equipe responde pelo aplicativo do celular, o agente fica quieto nessa conversa por estas horas. */
+  appPauseHours: number;
   /** Retomar conversa com modelo aprovado — só para quem aceitou receber mensagens. */
   followup: { enabled: boolean; templateName: string; language: string; useName: boolean; afterHours: number; maxPerContact: number };
   /** Preço estimado por mensagem cobrada (décimos de milésimo de real). Conferir na fatura da Meta. */
@@ -44,7 +46,7 @@ export type WaConfig = {
 };
 /** Tabela da Meta para o Brasil em BRL (vigente desde 01/07/2026): marketing R$ 0,3217; utilidade R$ 0,0350; serviço no mesmo valor de utilidade desde 01/10/2026. */
 export const DEFAULT_WA_CONFIG: WaConfig = {
-  autoReply: true, knowledge: "", monthlyCapCents: null,
+  autoReply: true, knowledge: "", monthlyCapCents: null, appPauseHours: 12,
   followup: { enabled: false, templateName: "", language: "pt_BR", useName: false, afterHours: 48, maxPerContact: 1 },
   ratesE4: { service: 350, utility: 350, marketing: 3217 },
 };
@@ -65,6 +67,7 @@ export const waConfigInput = z.object({
   autoReply: z.boolean(),
   knowledge: z.string().max(8000, "Use no máximo 8.000 caracteres").default(""),
   monthlyCap: z.string().optional().default(""),
+  appPauseHours: z.coerce.number().int().min(1, "Mínimo de 1 hora").max(168, "Máximo de 7 dias").default(12),
   followupEnabled: z.boolean(),
   templateName: z.string().trim().max(512).optional().default(""),
   language: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, "Idioma no formato do WhatsApp, ex.: pt_BR").default("pt_BR"),
@@ -92,7 +95,7 @@ export async function saveWaConfig(tx: Tx, actor: Actor, raw: z.input<typeof waC
     marketing: reaisToE4(i.rateMarketing) ?? before.ratesE4.marketing,
   };
   const value: WaConfig = {
-    autoReply: i.autoReply, knowledge: i.knowledge.trim(), monthlyCapCents: cap,
+    autoReply: i.autoReply, knowledge: i.knowledge.trim(), monthlyCapCents: cap, appPauseHours: i.appPauseHours,
     followup: { enabled: i.followupEnabled, templateName: i.templateName, language: i.language, useName: i.useName, afterHours: i.afterHours, maxPerContact: i.maxPerContact },
     ratesE4: rates,
   };
@@ -140,8 +143,11 @@ type InMessage = {
   text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   image?: { caption?: string }; video?: { caption?: string }; document?: { caption?: string; filename?: string };
 };
+type Echo = InMessage & { to?: string; to_user_id?: string };
 type InStatus = { id: string; status: string; errors?: { code?: number; title?: string; message?: string; error_data?: { details?: string } }[]; pricing?: { category?: string; type?: string; billable?: boolean } };
-export type WebhookPayload = { object?: string; entry?: { changes?: { field?: string; value?: { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; profile?: { name?: string } }[]; messages?: InMessage[]; statuses?: InStatus[] } }[] }[] };
+export type WebhookPayload = { object?: string; entry?: { changes?: { field?: string; value?: { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; profile?: { name?: string } }[]; messages?: InMessage[]; statuses?: InStatus[]; message_echoes?: Echo[] } }[] }[] };
+/** Pausa da conversa quando a equipe responde pelo aplicativo do celular (coexistência). */
+export const APP_PAUSE_REASON = "Respondida pela equipe no aplicativo WhatsApp Business";
 
 const OPT_OUT = new Set(["sair", "parar", "pare", "stop", "cancelar", "descadastrar", "nao quero receber", "remover"]);
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
@@ -173,11 +179,11 @@ const STATUS_PT: Record<string, string> = { sent: "enviada", delivered: "entregu
 export async function handleWebhook(db: DB, payload: WebhookPayload) {
   const cfg = await getWaConfig(db);
   const toReply = new Set<string>();
-  let received = 0, statuses = 0;
+  let received = 0, statuses = 0, echoes = 0;
   const myPhone = process.env.WHATSAPP_PHONE_NUMBER_ID;
   for (const entry of payload.entry ?? []) {
     for (const ch of entry.changes ?? []) {
-      if (ch.field !== "messages" || !ch.value) continue;
+      if ((ch.field !== "messages" && ch.field !== "smb_message_echoes") || !ch.value) continue;
       const v = ch.value;
       if (myPhone && v.metadata?.phone_number_id && v.metadata.phone_number_id !== myPhone) continue;
       const names = new Map((v.contacts ?? []).map((c) => [c.wa_id ?? "", c.profile?.name ?? null]));
@@ -202,8 +208,29 @@ export async function handleWebhook(db: DB, payload: WebhookPayload) {
           continue;
         }
         if (!t.answerable) continue;
-        if (c.mode === "agente") toReply.add(c.id);
+        if (c.mode === "humano" && c.autoResumeAt && c.autoResumeAt.getTime() <= Date.now()) {
+          // A equipe respondeu pelo celular, mas ninguém escreveu de novo dentro da pausa: o agente volta.
+          await db.update(waContacts).set({ mode: "agente", handoffReason: null, handoffAt: null, autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, c.id));
+          toReply.add(c.id);
+        } else if (c.mode === "agente") toReply.add(c.id);
         else await notifyTeam(db, c, "whatsapp_message", `Nova mensagem no WhatsApp: ${displayName(c)}`, t.body.slice(0, 160), `hora:${new Date().toISOString().slice(0, 13)}`);
+      }
+      for (const e of v.message_echoes ?? []) {
+        // Mensagem que a equipe mandou pelo aplicativo do celular: entra na conversa e o agente se cala por um tempo.
+        const to = (e.to ?? "").replace(/\D/g, "");
+        if (!to || !e.id) continue;
+        const t = inboundText(e);
+        const [c] = await db.insert(waContacts).values({ waId: to })
+          .onConflictDoUpdate({ target: waContacts.waId, set: { updatedAt: new Date() } }).returning();
+        const ins = await db.insert(waMessages).values({ contactId: c.id, direction: "out", waMessageId: e.id, kind: t.kind, body: t.body.slice(0, 4096), author: "app", status: "enviada", pricingType: "app", costE4: 0 })
+          .onConflictDoNothing({ target: waMessages.waMessageId }).returning({ id: waMessages.id });
+        if (!ins.length) continue;
+        echoes++;
+        const patch: Partial<typeof waContacts.$inferInsert> = { lastOutboundAt: new Date(), updatedAt: new Date() };
+        if (c.mode === "agente" || c.autoResumeAt) {
+          Object.assign(patch, { mode: "humano", handoffReason: APP_PAUSE_REASON, handoffAt: new Date(), autoResumeAt: new Date(Date.now() + cfg.appPauseHours * HOUR) });
+        }
+        await db.update(waContacts).set(patch).where(eq(waContacts.id, c.id));
       }
       for (const s of v.statuses ?? []) {
         if (!s.id || !s.status) continue;
@@ -226,7 +253,7 @@ export async function handleWebhook(db: DB, payload: WebhookPayload) {
       }
     }
   }
-  return { toReply: [...toReply], received, statuses };
+  return { toReply: [...toReply], received, statuses, echoes };
 }
 
 // ---------------------------------------------------------------------------
@@ -321,7 +348,7 @@ async function sendSystem(db: DB, c: Contact, body: string) {
 }
 
 async function handoff(db: DB, c: Contact, reason: string) {
-  await db.update(waContacts).set({ mode: "humano", handoffReason: reason.slice(0, 300), handoffAt: new Date(), updatedAt: new Date() }).where(eq(waContacts.id, c.id));
+  await db.update(waContacts).set({ mode: "humano", handoffReason: reason.slice(0, 300), handoffAt: new Date(), autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, c.id));
   await notifyTeam(db, c, "whatsapp_handoff", `WhatsApp aguardando a equipe: ${displayName(c)}`, reason, todayISO(TZ));
 }
 
@@ -378,7 +405,7 @@ async function replyOnce(db: DB, contactId: string): Promise<ReplyOutcome> {
     `Permissão para mensagens: ${c.consent === "aceito" ? "já aceitou" : c.consent === "recusado" ? "recusou (não peça de novo)" : c.consentAskedAt ? "já foi pedida (não peça de novo)" : "ainda não pedida"}`,
     `Você já respondeu nesta conversa: ${history.some((m) => m.author === "agente") ? "sim" : "não (apresente-se)"}`,
   ].join("\n");
-  const transcript = history.map((m) => `${m.direction === "in" ? "CLIENTE" : m.author === "equipe" ? "EQUIPE" : "BLUEMOTION"}: ${m.body}`).join("\n");
+  const transcript = history.map((m) => `${m.direction === "in" ? "CLIENTE" : m.author === "equipe" || m.author === "app" ? "EQUIPE" : "BLUEMOTION"}: ${m.body}`).join("\n");
 
   let r: AgentReply | null = null;
   try {
@@ -517,14 +544,14 @@ export const windowOpen = (c: Pick<Contact, "lastInboundAt">) => Boolean(c.lastI
 export async function takeOver(tx: Tx, actor: Actor, id: string) {
   assertCan(actor, "whatsapp.reply");
   await getContact(tx, id);
-  await tx.update(waContacts).set({ mode: "humano", handoffReason: `Assumida por ${actor.name}`, handoffAt: new Date(), updatedAt: new Date() }).where(eq(waContacts.id, id));
+  await tx.update(waContacts).set({ mode: "humano", handoffReason: `Assumida por ${actor.name}`, handoffAt: new Date(), autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, id));
   await audit(tx, actor, "whatsapp.take_over", { entityType: "wa_contact", entityId: id });
 }
 
 export async function releaseToAgent(tx: Tx, actor: Actor, id: string) {
   assertCan(actor, "whatsapp.reply");
   await getContact(tx, id);
-  await tx.update(waContacts).set({ mode: "agente", handoffReason: null, handoffAt: null, updatedAt: new Date() }).where(eq(waContacts.id, id));
+  await tx.update(waContacts).set({ mode: "agente", handoffReason: null, handoffAt: null, autoResumeAt: null, updatedAt: new Date() }).where(eq(waContacts.id, id));
   await audit(tx, actor, "whatsapp.release", { entityType: "wa_contact", entityId: id });
 }
 
@@ -547,7 +574,7 @@ export async function replyAsHuman(db: DB, actor: Actor, id: string, text: strin
   try { waMessageId = await sendText(c.waId, body); }
   catch (e) { throw new ValidationError(`O WhatsApp não aceitou o envio: ${(e as Error).message}`); }
   await recordOut(db, c, { body, author: "equipe", userId: actor.userId, waMessageId, status: "enviada" });
-  if (c.mode === "agente") await db.update(waContacts).set({ mode: "humano", handoffReason: `Assumida por ${actor.name}`, handoffAt: new Date() }).where(eq(waContacts.id, id));
+  if (c.mode === "agente" || c.autoResumeAt) await db.update(waContacts).set({ mode: "humano", handoffReason: `Assumida por ${actor.name}`, handoffAt: new Date(), autoResumeAt: null }).where(eq(waContacts.id, id));
   await audit(db, actor, "whatsapp.reply", { entityType: "wa_contact", entityId: id });
 }
 
@@ -583,7 +610,7 @@ export async function whatsappOverview(tx: Tx, actor: Actor) {
   const [m] = await tx.select({
     inbound: sql<number>`count(*) filter (where ${waMessages.direction} = 'in')::int`,
     agent: sql<number>`count(*) filter (where ${waMessages.author} = 'agente' and ${waMessages.status} <> 'falhou')::int`,
-    team: sql<number>`count(*) filter (where ${waMessages.author} = 'equipe')::int`,
+    team: sql<number>`count(*) filter (where ${waMessages.author} in ('equipe', 'app'))::int`,
     failed: sql<number>`count(*) filter (where ${waMessages.direction} = 'out' and ${waMessages.status} = 'falhou')::int`,
   }).from(waMessages).where(gte(waMessages.createdAt, since));
   const [c] = await tx.select({
