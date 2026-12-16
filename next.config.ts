@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 
 const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
+  // Só o próprio sistema pode exibir suas telas em moldura (a Bluemotion Experience atravessa a tela e mostra a tela real).
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
@@ -17,7 +18,7 @@ const securityHeaders = [
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
       "connect-src 'self'",
-      "frame-ancestors 'none'",
+      "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self' https://login.microsoftonline.com",
     ].join("; "),
@@ -36,7 +37,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // O player das telas de LED pode ser aberto dentro do software da tela (que às vezes usa moldura/iframe).
-      { source: "/tela/:path*", headers: [{ key: "X-Frame-Options", value: "ALLOWALL" }, { key: "Content-Security-Policy", value: securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value.replace("frame-ancestors 'none'", "frame-ancestors *") }] },
+      { source: "/tela/:path*", headers: [{ key: "X-Frame-Options", value: "ALLOWALL" }, { key: "Content-Security-Policy", value: securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value.replace("frame-ancestors 'self'", "frame-ancestors *") }] },
     ];
   },
 };

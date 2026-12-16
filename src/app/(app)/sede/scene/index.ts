@@ -7,6 +7,9 @@ import { createMaterials, disposeTree, skyTexture, textSprite } from "./common";
 import { buildArchitecture } from "./architecture";
 import { LivePanel } from "./panels";
 import { AgentsLayer } from "./agents";
+import { CinemaPost } from "./cinema-post";
+import { Director, type Frame } from "@/lib/experience/director";
+import type { Cue, Dive, Key } from "@/lib/experience/tour";
 
 export type Mode = "overview" | "walk";
 export type SedeApi = {
@@ -17,6 +20,26 @@ export type SedeApi = {
   walkInto(key: ZoneKey): void;
   skipIntro(): void;
   dispose(): void;
+  /** Bluemotion Experience: o voo de câmera cinematográfico pela sede (ver lib/experience). */
+  cinema: CinemaApi;
+};
+export type CinemaState = { t: number; duration: number; playing: boolean; scene: number; dive: Frame["dive"]; exploring: boolean; quality: string };
+export type CinemaApi = {
+  start(keys: Key[]): void;
+  stop(): void;
+  play(): void;
+  pause(): void;
+  seek(t: number): void;
+  state(): CinemaState | null;
+  chapters(): { scene: number; t: number }[];
+  dives(): { t0: number; t1: number; label: string; scene: number }[];
+  /** Marcas de som atravessadas desde a última leitura. */
+  drainCues(): Cue[];
+  /** Exploração livre: a pessoa assume a câmera; voltar ao filme retoma do ponto onde parou. */
+  explore(): void;
+  resume(): void;
+  /** Cantos de uma tela (painel da sala ou monitor de agente) projetados na tela do navegador, em px. */
+  quad(target: Dive["target"]): { x: number; y: number }[] | null;
 };
 type Callbacks = {
   onSelectAgent(key: string | null): void; onZone(key: ZoneKey | null): void; onReady(): void; onMode(m: Mode): void; onIntroEnd(): void;
@@ -119,6 +142,9 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
 
   let mode: Mode = "overview";
   let capturing = false; // gerando imagem fixa de uma sala (ver capture)
+  // Modo cinema (Bluemotion Experience)
+  let cine: { director: Director; t: number; playing: boolean; exploring: boolean; cues: Cue[]; roll: number; yaw: number | null; frame: Frame; fov: number } | null = null;
+  let post: CinemaPost | null = null;
   let fly: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; start: number; dur: number; done?: () => void } | null = null;
   const flyTo = (to: THREE.Vector3, target: THREE.Vector3, dur = 1100, done?: () => void) => { fly = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: target, start: performance.now(), dur, done }; };
 
@@ -240,12 +266,13 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    post?.setSize(w, h);
   });
   resize.observe(container);
 
   const timer = new THREE.Timer();
   timer.connect(document);
-  let frame = 0, ready = false;
+  let frame = 0, ready = false, doorOpen = 0;
   const look = new THREE.Vector3();
   const loop = () => {
     frame = requestAnimationFrame(loop);
@@ -253,14 +280,36 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     timer.update();
     const dt = Math.min(0.05, timer.getDelta());
     const t = timer.getElapsed();
-    if (fly) {
+    const filming = !!cine && !cine.exploring;
+    if (filming && !fly) {
+      // Voo do filme: posição, alvo e lente vêm do diretor; a câmera inclina de leve nas curvas, como um drone FPV.
+      const c = cine!;
+      const prevT = c.t;
+      if (c.playing) c.t = Math.min(c.director.duration, c.t + dt);
+      if (c.t > prevT) c.cues.push(...c.director.cuesBetween(prevT, c.t));
+      if (c.t >= c.director.duration) c.playing = false;
+      const f = c.director.frame(c.t, c.frame);
+      camera.position.copy(f.pos);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(f.look);
+      const dir = look.copy(f.look).sub(f.pos);
+      const yaw = Math.atan2(dir.x, dir.z);
+      if (c.yaw !== null && dt > 0) {
+        const dy = Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw));
+        const target = THREE.MathUtils.clamp(-(dy / dt) * 0.055, -0.085, 0.085);
+        c.roll += (target - c.roll) * Math.min(1, dt * 2.4);
+      }
+      c.yaw = yaw;
+      camera.rotateZ(c.roll);
+      if (Math.abs(camera.fov - f.fov) > 0.01) { camera.fov = f.fov; camera.updateProjectionMatrix(); }
+    } else if (fly) {
       const k = Math.min(1, (performance.now() - fly.start) / fly.dur);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       camera.position.lerpVectors(fly.from, fly.to, e);
       controls.target.lerpVectors(fly.tFrom, fly.tTo, e);
       camera.lookAt(controls.target); // durante o voo a câmera segue a trajetória livre (a abertura sai do nível da praça)
       if (k >= 1) { const done = fly.done; fly = null; done?.(); }
-    } else if (mode === "walk") {
+    } else if (mode === "walk" && !filming) {
       const run = keys.has("shift") ? 2.2 : 1;
       const fwd = (keys.has("w") || keys.has("arrowup") ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0);
       const side = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
@@ -274,31 +323,39 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       look.set(camera.position.x + Math.sin(yaw) * Math.cos(pitch), EYE + Math.sin(pitch), camera.position.z + Math.cos(yaw) * Math.cos(pitch));
       camera.lookAt(look);
     }
-    if (mode === "overview" && !fly) controls.update();
+    if (mode === "overview" && !fly && !filming) controls.update();
     // Paredes de alvenaria (estúdio) em raio X na visão de cima; opacas de perto.
     mats.wallSolid.opacity = camera.position.y > 10 ? 0.3 : 1;
     mats.wallSolid.transparent = camera.position.y > 10;
     mats.pendant.visible = mats.cord.visible = camera.position.y < 6;
     // Nomes das salas: só na visão de cima, crescendo com a distância para continuarem legíveis.
     const labelGrow = THREE.MathUtils.clamp(camera.position.y / 26, 1, 3);
-    for (const [k, l] of arch.labels) { l.visible = mode === "overview" && camera.position.y > 34; l.scale.copy(labelBase.get(k)!).multiplyScalar(labelGrow); }
+    for (const [k, l] of arch.labels) { l.visible = mode === "overview" && !filming && camera.position.y > 34; l.scale.copy(labelBase.get(k)!).multiplyScalar(labelGrow); }
     // LEDs dos servidores: só piscam quando o worker passou nos últimos minutos (estado real).
     const workerOk = state.lastDispatch?.at ? Date.now() - new Date(state.lastDispatch.at).getTime() < 3 * 60_000 : false;
     arch.rackLeds.forEach((l, i) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = workerOk ? 0.8 + Math.sin(t * 5 + i * 1.7) * 0.5 : 0.08; });
     agents.showAllLabels = mode === "overview" && camera.position.y < 30;
-    agents.walkMode = mode === "walk";
+    agents.walkMode = mode === "walk" || filming;
     // Placas das portas: na altura de quem caminha e nas vistas de sala (do alto, os nomes das salas já orientam).
     const showDoors = mode === "walk" || camera.position.y < 34;
-    for (const d of doors) d.visible = showDoors && !introActive;
+    for (const d of doors) d.visible = showDoors && !introActive && !filming;
     if (mode === "walk") {
       let best: ZoneKey | null = null, bd = 2.4;
       for (const d of doors) { const dist = Math.hypot(d.position.x - camera.position.x, d.position.z - camera.position.z); if (dist < bd) { bd = dist; best = d.userData.doorZone; } }
       if (best !== nearDoor) { nearDoor = best; cb.onNearDoor(best); }
     } else if (nearDoor) { nearDoor = null; cb.onNearDoor(null); }
     agents.arcs.visible = mode !== "walk"; // linhas no ar só na visão de cima; caminhando, as idas e vindas mostram as mensagens
-    plannedTags.forEach((t, i) => t.scale.copy(plannedBase[i]).multiplyScalar(mode === "walk" ? 0.45 : 1));
+    plannedTags.forEach((tg, i) => tg.scale.copy(plannedBase[i]).multiplyScalar(mode === "walk" || filming ? 0.45 : 1));
+    // Portas automáticas da entrada: deslizam conforme a câmera se aproxima (a menos de ~8 m)
+    {
+      const dz = camera.position.z - BUILDING.z1, dx = camera.position.x;
+      const near = camera.position.y < 4.5 ? 1 - THREE.MathUtils.clamp((Math.hypot(dx, dz) - 3) / 5, 0, 1) : 0;
+      doorOpen += (near - doorOpen) * Math.min(1, dt * 3);
+      for (const leaf of arch.entryDoors) leaf.position.x = leaf.userData.closedX + Math.sign(leaf.userData.closedX) * doorOpen * 2.7;
+    }
     agents.tick(t, dt, camera);
-    renderer.render(scene, camera);
+    if (cine && post) post.render(dt, t, cine.exploring ? camera.position.distanceTo(controls.target) : camera.position.distanceTo(cine.frame.look));
+    else renderer.render(scene, camera);
     if (!ready) { ready = true; cb.onReady(); }
     if (introFrames >= 0 && introActive && ++introFrames === 3) startIntro();
   };
@@ -350,7 +407,66 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     panelZones: () => [...panels.keys()],
   };
 
+  const projectCorners = (mesh: THREE.Mesh, w: number, h: number) => {
+    mesh.updateWorldMatrix(true, false);
+    const r = renderer.domElement.getBoundingClientRect();
+    return [[-w / 2, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [-w / 2, -h / 2]].map(([x, y]) => {
+      const v = new THREE.Vector3(x, y, 0).applyMatrix4(mesh.matrixWorld).project(camera);
+      return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+    });
+  };
+  const cinema: CinemaApi = {
+    start(keysList) {
+      fly = null;
+      if (mode === "walk") { mode = "overview"; cb.onMode("overview"); }
+      controls.enabled = false;
+      const director = new Director(keysList);
+      cine = { director, t: 0, playing: true, exploring: false, cues: [], roll: 0, yaw: null, frame: director.frame(0), fov: camera.fov };
+      if (!post) post = new CinemaPost(renderer, scene, camera, container.clientWidth, container.clientHeight);
+    },
+    stop() {
+      if (!cine) return;
+      camera.fov = cine.fov; camera.up.set(0, 1, 0); camera.updateProjectionMatrix();
+      cine = null;
+      post?.dispose(); post = null;
+      controls.enabled = true;
+      flyTo(HOME.pos.clone(), HOME.target.clone(), 1400);
+    },
+    play() { if (cine) { if (cine.t >= cine.director.duration) cine.t = 0; cine.playing = true; } },
+    pause() { if (cine) cine.playing = false; },
+    seek(t) { if (cine) { cine.t = THREE.MathUtils.clamp(t, 0, cine.director.duration); cine.yaw = null; cine.cues = []; } },
+    state() {
+      if (!cine) return null;
+      return { t: cine.t, duration: cine.director.duration, playing: cine.playing, scene: cine.frame.scene, dive: cine.exploring ? null : cine.frame.dive, exploring: cine.exploring, quality: post?.quality ?? "alta" };
+    },
+    chapters() { return cine ? cine.director.chapters : []; },
+    dives() { return cine ? cine.director.diveWindows() : []; },
+    drainCues() { if (!cine) return []; const c = cine.cues; cine.cues = []; return c; },
+    explore() {
+      if (!cine) return;
+      cine.exploring = true; cine.playing = false;
+      camera.up.set(0, 1, 0);
+      controls.target.copy(cine.frame.look); controls.enabled = true;
+    },
+    resume() {
+      if (!cine) return;
+      if (mode === "walk") { mode = "overview"; cb.onMode("overview"); }
+      const f = cine.director.frame(cine.t);
+      controls.enabled = false;
+      flyTo(f.pos.clone(), f.look.clone(), 1300, () => { if (cine) { cine.exploring = false; cine.playing = true; cine.yaw = null; } });
+    },
+    quad(target) {
+      if (target.kind === "panel") {
+        const lp = panels.get(target.zone); const z = ZONE_BY_KEY.get(target.zone)!;
+        return lp ? projectCorners(lp.mesh, z.panel.w, z.panel.h) : null;
+      }
+      const sm = agents.screenOf(target.agent);
+      return sm ? projectCorners(sm.mesh, sm.w, sm.h) : null;
+    },
+  };
+
   return {
+    cinema,
     update(s) { state = s; drawPanels(s); agents.update(s); },
     focusZone,
     select(key) { agents.selected = key; },
@@ -367,6 +483,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("dblclick", onDbl);
       controls.dispose();
+      post?.dispose();
       agents.dispose();
       disposeTree(scene);
       envRT.dispose(); pmrem.dispose();

@@ -99,8 +99,9 @@ class Figure {
 }
 
 class Screen {
-  mesh: THREE.Mesh; private canvas = document.createElement("canvas"); private tex: THREE.CanvasTexture; private last = "";
+  mesh: THREE.Mesh; readonly w: number; readonly h: number; private canvas = document.createElement("canvas"); private tex: THREE.CanvasTexture; private last = "";
   constructor(w: number, h: number) {
+    this.w = w; this.h = h;
     this.canvas.width = 512; this.canvas.height = Math.round(512 * (h / w));
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: this.tex, emissive: new THREE.Color("#FFFFFF"), emissiveMap: this.tex, emissiveIntensity: 0.9, roughness: 0.3 }));
@@ -294,6 +295,8 @@ export class AgentsLayer {
     f.walk(t);
   }
 
+  /** Monitor de um agente (para a câmera da experiência atravessar a tela). */
+  screenOf(key: string) { const e = this.ents.get(key); return e ? { mesh: e.screen.mesh, w: e.screen.w, h: e.screen.h } : null; }
   /** Para o painel de detalhes e os testes. */
   stateOf(key: string) { return this.ents.get(key)?.agent.state ?? null; }
   activity(key: string) { const e = this.ents.get(key); return e?.trips[0] ? e.trips[0].label : null; }

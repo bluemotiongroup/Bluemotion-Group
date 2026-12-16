@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Crown, Footprints, Map as MapIcon, Maximize2, Minimize2, PanelLeft, PanelLeftClose, X } from "lucide-react";
+import { ArrowRight, Crown, Footprints, Map as MapIcon, Maximize2, Minimize2, PanelLeft, PanelLeftClose, Play, X } from "lucide-react";
 import { ZONE_BY_KEY, zoneForDepartment, type ZoneKey } from "@/lib/hq-layout";
 import { ZONE_DESTINATION } from "@/lib/agency";
 import type { HeadquartersState } from "@/server/hq/state";
@@ -11,6 +11,7 @@ import { formatDateTime } from "@/lib/format";
 import { AGENT_STATE, CAPABILITY, TASK_STATUS, pct, usd } from "../empresa/labels";
 import { buildSede, type Mode, type SedeApi } from "./scene";
 import { STATE_COLOR } from "./scene/agents";
+import { Experience } from "./experience/Experience";
 
 type Agent = HeadquartersState["agents"][number];
 const POLL_MS = 5000;
@@ -29,7 +30,7 @@ function writeStore(store: "local" | "session", key: string, value: string | nul
 }
 const initials = (name: string) => name.replace(/^Agente (de |da |do )?/i, "").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-export default function Sede3D({ initial, greeting, focus, walk }: { initial: HeadquartersState; greeting: string; focus: ZoneKey | null; walk: boolean }) {
+export default function Sede3D({ initial, greeting, focus, walk, allowed, experience }: { initial: HeadquartersState; greeting: string; focus: ZoneKey | null; walk: boolean; allowed: string[]; experience: boolean }) {
   const router = useRouter();
   const shell = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
@@ -48,6 +49,10 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [nearDoor, setNearDoor] = useState<ZoneKey | null>(null);
   const [entering, setEntering] = useState<string | null>(null);
+  // Bluemotion Experience: filme (câmera do sistema) ou exploração livre (câmera da pessoa)
+  const [xp, setXp] = useState<null | "film" | "explore">(null);
+  const [xpSplash, setXpSplash] = useState(experience);
+  const film = xp === "film";
 
   const areaOf = useMemo(() => new Map(state.departments.map((d) => [d.slug, d.area])), [state.departments]);
   const zoneOf = useCallback((a: Agent) => zoneForDepartment(a.department, areaOf.get(a.department)), [areaOf]);
@@ -64,7 +69,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
   useEffect(() => {
     const off = readStore("local", INTRO_OFF) === "1";
     setIntroOff(off);
-    const playIntro = !focus && !off && !readStore("session", INTRO_SEEN) && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const playIntro = !focus && !experience && !off && !readStore("session", INTRO_SEEN) && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (window.innerWidth < 1280) setDockOpen(false);
     try {
       api.current = buildSede(mount.current!, initial, {
@@ -89,7 +94,9 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
       setWebglError((e as Error).message || "WebGL indisponível");
     }
     return () => { api.current?.dispose(); api.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a abertura só depende de como a página foi aberta
   }, [initial, focus, walk, enter]);
+  useEffect(() => { if (experience) setXpSplash(true); }, [experience]);
 
   // Estado real a cada 5 s (pausa com a aba escondida).
   useEffect(() => {
@@ -111,14 +118,27 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === shell.current);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || xp) return;
       if (api.current && mode === "walk") { api.current.setMode("overview"); return; }
       setAgentKey(null); setZoneKey(null); api.current?.select(null);
     };
     document.addEventListener("fullscreenchange", onFs);
     window.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("fullscreenchange", onFs); window.removeEventListener("keydown", onKey); };
-  }, [mode]);
+  }, [mode, xp]);
+
+  const startExperience = () => {
+    if (!api.current) return;
+    setXpSplash(false); setAgentKey(null); setZoneKey(null); setSummaryOpen(false);
+    api.current.skipIntro(); api.current.select(null);
+    setXp("film");
+  };
+  const exitExperience = () => {
+    api.current?.cinema.stop();
+    setXp(null);
+    setDockOpen(window.innerWidth >= 1280);
+    if (experience) router.replace("/");
+  };
 
   const chooseAgent = (a: Agent) => { api.current?.focusZone(zoneOf(a)); api.current?.select(a.key); setAgentKey(a.key); setZoneKey(null); };
   const chooseZone = (k: ZoneKey) => { api.current?.focusZone(k); setZoneKey(k); setAgentKey(null); api.current?.select(null); };
@@ -134,7 +154,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
   const deptName = (slug: string) => state.departments.find((d) => d.slug === slug)?.name ?? slug;
 
   return (
-    <div ref={shell} className="relative h-full min-h-[560px] overflow-hidden bg-canvas text-ink">
+    <div ref={shell} className={`overflow-hidden bg-canvas text-ink ${xp ? "fixed inset-0 z-[70]" : "relative h-full min-h-[560px]"}`}>
       <div ref={mount} data-testid="office-canvas" data-ready={ready ? "true" : "false"} data-agents={state.agents.length} className="absolute inset-0" />
 
       {webglError && (
@@ -155,7 +175,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
       )}
 
       {/* Boas-vindas, situação real da operação e menu de salas */}
-      <div className={`pointer-events-none absolute bottom-16 left-4 top-4 flex w-[248px] flex-col gap-2 transition-opacity duration-700 ${intro ? "opacity-0" : "opacity-100"}`}>
+      {!film && <div className={`pointer-events-none absolute bottom-16 left-4 top-4 flex w-[248px] flex-col gap-2 transition-opacity duration-700 ${intro ? "opacity-0" : "opacity-100"}`}>
         <div className="glass-strong pointer-events-auto rounded-2xl px-4 py-3.5">
           <p className="eyebrow">Bluemotion · Sede digital</p>
           <h1 className="mt-1.5 font-display text-[19px] font-semibold leading-tight text-white">{greeting}</h1>
@@ -166,6 +186,12 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
             <span className="inline-flex items-center gap-1.5"><Dot color={state.workerOk ? "#22C55E" : "#EF4444"} />{state.workerOk ? "automações rodando" : "worker parado"}</span>
           </p>
           <p className="mt-1 text-[11px] text-ink-3">{offline ? "Sem conexão com o servidor agora" : `Dados de ${formatDateTime(state.at)}`}</p>
+          {!xp && ready && !webglError && (
+            <button type="button" onClick={startExperience} className="group mt-3 flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-motion to-[#7C5CFF] px-3 py-2.5 text-left text-white shadow-[0_10px_30px_-12px_rgb(61_102_245/0.9)] transition hover:brightness-110">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20"><Play size={14} className="translate-x-px" /></span>
+              <span className="leading-tight"><span className="block text-[13px] font-semibold">Conheça a Bluemotion</span><span className="block text-[11px] text-white/75">Experiência em tela cheia</span></span>
+            </button>
+          )}
         </div>
 
         {!intro && (
@@ -208,13 +234,13 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
             )}
           </nav>
         )}
-      </div>
+      </div>}
 
       {/* Ficha do agente, sala ou resumo da sede */}
-      {!intro && !agent && !zone && !summaryOpen && (
+      {!intro && !film && !agent && !zone && !summaryOpen && (
         <button type="button" onClick={() => setSummaryOpen(true)} className="glass absolute right-4 top-4 rounded-xl px-3 py-1.5 text-[12px] font-semibold text-ink-2 hover:text-white">Resumo da sede</button>
       )}
-      {!intro && (agent || zone || summaryOpen) && (
+      {!intro && !film && (agent || zone || summaryOpen) && (
         <aside aria-live="polite" data-testid="office-panel" className="glass-strong bm-enter absolute right-4 top-4 max-h-[calc(100%-6rem)] w-[min(344px,calc(100%-2rem))] overflow-y-auto rounded-2xl p-5 text-sm text-ink">
           <button type="button" aria-label="Fechar" onClick={() => { if (!agent && !zone) setSummaryOpen(false); setAgentKey(null); setZoneKey(null); api.current?.select(null); }} className="float-right -mr-1.5 -mt-1.5 rounded-full p-1 text-ink-3 hover:bg-white/[0.07] hover:text-ink"><X size={16} /></button>
           {agent ? <AgentCard agent={agent} dept={deptName(agent.department)} history={state.history[agent.key] ?? []} onRoom={() => chooseZone(zoneOf(agent))} roomName={ZONE_BY_KEY.get(zoneOf(agent))!.name} />
@@ -224,7 +250,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
       )}
 
       {/* Modos de navegação */}
-      {!intro && (
+      {!intro && !film && (
         <div className="glass-strong absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1">
           <ModeButton active={mode === "overview"} onClick={overview} icon={<MapIcon size={15} />} label="Visão geral" />
           <ModeButton active={mode === "walk"} onClick={() => api.current?.setMode(mode === "walk" ? "overview" : "walk")} icon={<Footprints size={15} />} label="Caminhar" />
@@ -232,7 +258,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
           <ModeButton active={full} onClick={toggleFull} icon={full ? <Minimize2 size={15} /> : <Maximize2 size={15} />} label={full ? "Sair da tela cheia" : "Tela cheia"} />
         </div>
       )}
-      {!intro && mode === "walk" && (
+      {!intro && !film && mode === "walk" && (
         nearDoor && ZONE_DESTINATION[nearDoor] ? (
           <button type="button" onClick={() => enter(nearDoor)} className="glass-strong bm-enter absolute bottom-20 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-white">
             <kbd className="rounded-md border border-line-strong bg-white/[0.08] px-1.5 text-[11px]">E</kbd>Entrar em {ZONE_DESTINATION[nearDoor]!.label}<ArrowRight size={14} />
@@ -245,7 +271,7 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
       )}
 
       {/* Legenda */}
-      {!intro && mode !== "walk" && (
+      {!intro && !film && mode !== "walk" && (
         <div className="glass pointer-events-none absolute bottom-4 right-4 hidden max-w-[344px] flex-wrap gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-[11px] text-ink-2 xl:flex">
           {(["working", "idle", "waiting_approval", "error", "paused"] as const).map((s) => (
             <span key={s} className="inline-flex items-center gap-1.5"><Dot color={STATE_COLOR[s]} />{AGENT_STATE[s].label}</span>
@@ -262,6 +288,22 @@ export default function Sede3D({ initial, greeting, focus, walk }: { initial: He
           <div className="mt-6 flex items-center gap-4 text-[13px]">
             <button type="button" onClick={() => api.current?.skipIntro()} className="rounded-full bg-white px-4 py-1.5 font-semibold text-canvas hover:bg-white/90">Pular abertura</button>
             <label className="inline-flex items-center gap-2 text-ink-2"><input type="checkbox" checked={introOff} onChange={(e) => toggleIntroOff(e.target.checked)} />Não mostrar de novo</label>
+          </div>
+        </div>
+      )}
+
+      {/* Bluemotion Experience */}
+      {xp && api.current && (
+        <Experience api={api.current} state={state} shell={shell.current} allowed={allowed} mode={xp} onExplore={(on) => setXp(on ? "explore" : "film")} onExit={exitExperience} />
+      )}
+      {xpSplash && !xp && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-canvas/70 text-center backdrop-blur-sm">
+          <p className="eyebrow text-studio-ink">Bluemotion Experience</p>
+          <p className="mt-3 font-display text-5xl font-bold tracking-[-0.04em] text-white">Conheça a Bluemotion</p>
+          <p className="mt-3 max-w-md text-ink-2">Um voo pela sede, em tela cheia e com trilha sonora, pelos departamentos e pelas telas reais do sistema.</p>
+          <div className="mt-7 flex gap-3">
+            <button type="button" onClick={startExperience} disabled={!ready} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[14px] font-semibold text-canvas hover:bg-white/90 disabled:opacity-60"><Play size={16} />{ready ? "Começar" : "Preparando a sede…"}</button>
+            <button type="button" onClick={() => { setXpSplash(false); router.replace("/"); }} className="glass-strong rounded-full px-5 py-2.5 text-[14px] font-semibold text-white">Agora não</button>
           </div>
         </div>
       )}

@@ -2,6 +2,22 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.15.0] — 2026-12-16 — Bluemotion Experience
+### Adicionado
+- **Bluemotion Experience** (`docs/EXPERIENCIA.md`): apresentação cinematográfica da Bluemotion gravada em tempo real na própria sede 3D, sem vídeo externo. Abre por **Conheça a Bluemotion** (cartão da sede ou Recepção › Conheça a Bluemotion), em tela cheia, com cerca de 5 min 40 s em 11 capítulos: abertura pela praça, recepção (portas automáticas), Diretoria, Comercial, Marketing, Criação, Estúdio, Eventos e Mídia LED, Financeiro, Tecnologia e IA e final aéreo com a marca.
+- **Câmera contínua** (`src/lib/experience/`): curvas suaves com velocidade sem saltos, inclinação nas curvas, corridas de corredor e subidas por cima das paredes; testada para nunca atravessar paredes.
+- **Atravessar a tela**: a câmera entra no painel da sala ou no monitor do Agente Comercial e revela a tela real do sistema (painel executivo, CRM, Mídia LED, histórico financeiro, Agentes de IA, páginas das salas), com os dados de quem está assistindo. "Abrir esta tela" leva a ela.
+- **Legendas com dados reais**: números do painel de cada sala e o agente principal com o estado gravado no banco (inclusive parado, aguardando ou com falha). Cartão final com agentes reais.
+- **Dois modos**: filme (pausar, capítulos, reiniciar, som, teclado) e exploração livre (a câmera volta para a pessoa com todas as funções da sede; "Voltar ao filme" retoma de onde parou).
+- **Trilha original** gerada no navegador (Web Audio), que cresce com cada cena, e efeitos sutis de porta, corredor, subida, revelação e mergulho.
+- **Fotografia**: profundidade de campo, bloom, vinheta e grão, com qualidade que se ajusta sozinha ao computador.
+### Alterado
+- O sistema pode ser exibido em quadro **só pela própria origem** (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`), para mostrar as telas reais dentro da experiência. Dentro do quadro, o menu e o cabeçalho ficam escondidos.
+- Portas de vidro da entrada da sede agora abrem quando a câmera se aproxima; a marquise ganhou filetes de luz no lugar da faixa azul.
+### Testes
+- `tests/unit/experiencia.test.ts` (roteiro e câmera) — 157 testes no total.
+- `tests/e2e/experiencia.spec.ts`: começa pela sede, confere trilha tocando, pausa, capítulos, mergulho no painel real da Diretoria e no CRM pelo monitor, som, exploração livre com escolha de sala, volta ao filme, cartão final, volta ao sistema e acesso pelo menu.
+
 ## [0.14.0] — 2026-12-16 — A agência é o sistema
 ### Adicionado
 - **Arquitetura de navegação da agência** (`src/lib/agency.ts`): 11 departamentos, cada um numa sala da sede, com os módulos existentes distribuídos entre eles (nenhum de fora). O menu, o caminho "Sede › Departamento › Módulo", a faixa da sala, as páginas dos departamentos e as portas da sede saem desse mapa único.

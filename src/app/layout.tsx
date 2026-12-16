@@ -13,6 +13,10 @@ export const viewport: Viewport = { themeColor: "#0E1A3B", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
+      <head>
+        {/* Dentro da Bluemotion Experience as telas aparecem em moldura: sem menu e barra, só o conteúdo real. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(window.self!==window.top)document.documentElement.dataset.embedded='1'}catch(e){}" }} />
+      </head>
       <body>{children}</body>
     </html>
   );

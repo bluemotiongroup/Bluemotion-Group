@@ -107,10 +107,10 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="fixed left-3 top-3.5 z-40 rounded-xl border border-line bg-panel/90 p-2 text-ink backdrop-blur lg:hidden" aria-label="Abrir menu">
+      <button type="button" onClick={() => setOpen(true)} className="bm-chrome fixed left-3 top-3.5 z-40 rounded-xl border border-line bg-panel/90 p-2 text-ink backdrop-blur lg:hidden" aria-label="Abrir menu">
         <Menu size={20} />
       </button>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-[rgb(7_11_24/0.86)] backdrop-blur-xl transition-[width] duration-300 lg:block" style={{ width: "var(--rail)" }}>
+      <aside className="bm-chrome fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-[rgb(7_11_24/0.86)] backdrop-blur-xl transition-[width] duration-300 lg:block" style={{ width: "var(--rail)" }}>
         {list(collapsed)}
       </aside>
       {open && (

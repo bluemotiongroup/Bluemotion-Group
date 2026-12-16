@@ -14,7 +14,7 @@
 | Prompt injection | Conteúdo externo (e-mails, documentos, observações) chega ao modelo marcado como `<dados_do_sistema>` e tratado como dado; o modelo não alcança ferramentas fora das permissões; o texto do modelo é exibido sem HTML (sem injeção de script) | `jarvis.ts`, `RichText.tsx` | ✅ |
 | Segredos | Somente em variáveis de ambiente; `.env` fora do Git; tokens OAuth com **AES-256-GCM** e detecção de adulteração | `server/crypto.ts` | ✅ |
 | Auditoria | Quem, o quê, quando, IP, antes/depois (sem campos de senha, token, segredo ou hash); consulta em Configurações › Auditoria | `server/audit.ts` | ✅ |
-| Cabeçalhos HTTP | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS em produção | `next.config.ts` | ✅ (servidor de produção) |
+| Cabeçalhos HTTP | CSP, `X-Frame-Options: SAMEORIGIN` e `frame-ancestors 'self'` (só a própria origem exibe o sistema em quadro, usado pela Bluemotion Experience), `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS em produção | `next.config.ts` | ✅ (servidor de produção) |
 | Validação | Zod em toda entrada; consultas parametrizadas (ORM), sem SQL montado com texto do usuário | módulos | ✅ |
 | Exclusão | Lógica (`deleted_at`) com auditoria; cliente com projeto ativo não pode ser excluído; exclusões pedidas por IA vão para aprovação | módulos | ✅ |
 | Interrupção | Interruptores do Jarvis e das automações em Configurações › Sistema; `AUTOMATIONS_PAUSED=true` no servidor | `modules/settings.ts` | ✅ |

@@ -17,6 +17,6 @@ const Sede3D = dynamic(() => import("./Sede3D"), {
   ),
 });
 
-export function SedeView({ initial, greeting, focus, walk }: { initial: HeadquartersState; greeting: string; focus: ZoneKey | null; walk: boolean }) {
-  return <Sede3D initial={initial} greeting={greeting} focus={focus} walk={walk} />;
+export function SedeView(props: { initial: HeadquartersState; greeting: string; focus: ZoneKey | null; walk: boolean; allowed: string[]; experience: boolean }) {
+  return <Sede3D {...props} />;
 }

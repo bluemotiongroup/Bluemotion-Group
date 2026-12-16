@@ -41,6 +41,7 @@ export const DEPARTMENTS: Department[] = [
     tagline: "A entrada da sede: daqui você vê a empresa inteira funcionando.",
     modules: [
       { href: "/", label: "Sede", perm: null, icon: "building", description: "A Bluemotion em 3D, com os agentes no estado real." },
+      { href: "/?experiencia=1", label: "Conheça a Bluemotion", perm: "company.view", icon: "play", description: "Um voo cinematográfico pela sede, com trilha e as telas reais do sistema." },
       { href: "/notificacoes", label: "Notificações", perm: null, icon: "bell", description: "Avisos do sistema e dos agentes para você." },
     ],
   },
@@ -155,7 +156,7 @@ export function locate(pathname: string): { dept: Department; module: Module | n
   if (home && DEPT_BY_KEY.has(home[1] as DeptKey)) return { dept: DEPT_BY_KEY.get(home[1] as DeptKey)!, module: null };
   let best: { dept: Department; module: Module } | null = null;
   for (const d of DEPARTMENTS) for (const m of d.modules) {
-    if (m.href === "/") continue;
+    if (m.href === "/" || m.href.startsWith("/?")) continue;
     if (pathname === m.href || pathname.startsWith(m.href + "/")) if (!best || m.href.length > best.module.href.length) best = { dept: d, module: m };
   }
   return best ?? { dept: DEPT_BY_KEY.get("recepcao")!, module: null };

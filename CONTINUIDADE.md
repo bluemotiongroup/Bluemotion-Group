@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 16/12/2026 · **Versão:** 0.14.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 16/12/2026 · **Versão:** 0.15.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
@@ -8,6 +8,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
+- A 0.15.0 cria a **Bluemotion Experience**: apresentação cinematográfica dentro da sede 3D, com câmera contínua, telas reais atravessadas, dados reais, trilha original, modo filme e exploração livre. Detalhes em `docs/EXPERIENCIA.md`.
 - A 0.14.0 transforma o **sistema inteiro na agência**: a sede é a página inicial, a navegação é por departamentos (`src/lib/agency.ts`), cada sala tem página própria e todas as telas usam o design system Bluemotion Studio (`docs/DESIGN_SYSTEM.md`).
 - A 0.13.0 cria a **Sede Digital** (`/sede`): a empresa numa sede 3D com 13 ambientes, agentes guiados pelo estado real e painéis com dados do sistema. Plano, dependências e próximas fases em `docs/SEDE_DIGITAL.md`.
 - A 0.12.0 coloca a **missão contínua** do proprietário (16/12/2026) no prompt do Jarvis e de todos os agentes e cria a rotina semanal "Radar de oportunidades" (Agente de Inteligência de Mercado, segundas às 10h). O radar v1 feito à mão está na planilha "Radar de oportunidades Bluemotion" (artefato Sheets do proprietário).

@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/server/auth/permissions";
  * toda tela do sistema pertence a um departamento (sala da sede) e as portas da sede levam a destinos reais.
  */
 const APP = join(process.cwd(), "src/app/(app)");
-const pageFor = (href: string) => join(APP, href === "/" ? "" : href, "page.tsx");
+const pageFor = (href: string) => { const path = href.split("?")[0]; return join(APP, path === "/" ? "" : path, "page.tsx"); };
 
 function allPages(dir: string, base = ""): string[] {
   const out: string[] = [];

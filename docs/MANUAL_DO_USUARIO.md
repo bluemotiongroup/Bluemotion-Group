@@ -80,3 +80,10 @@ Em **Histórico financeiro** fica o desempenho realizado da Bluemotion importado
 - **Sede digital:** a empresa numa sede 3D. Cada pessoa é um agente, na mesa do seu departamento: sentado e digitando quando trabalha (o monitor mostra a tarefa), de pé quando disponível, com a mão levantada e aro âmbar quando espera aprovação, curvado com aro vermelho quando a última execução falhou. Mesas com "Vaga planejada" são cargos sem agente ainda. Os painéis das salas mostram números reais; clique numa sala, painel, computador ou agente para ver detalhes e links. Use "Caminhar" para andar pela sede (W A S D ou setas, arraste para olhar, Esc volta) e "Diretoria" para voltar ao centro de comando.
 - **Sem chave de IA** as tarefas ficam na fila e a tela avisa. Em produção, o serviço worker (`npm run worker`) precisa estar rodando para os agentes trabalharem.
 
+## Bluemotion Experience (0.15.0)
+- **Abrir:** na sede, clique em **Conheça a Bluemotion**; ou no menu, **Recepção › Conheça a Bluemotion** e depois **Começar**. Abre em tela cheia, com som (use fones ou caixas).
+- **Durante o filme:** mexa o mouse para ver os controles. Espaço pausa e continua, ← e → mudam de capítulo, M liga e desliga o som. Os marcadores na barra levam direto a cada departamento.
+- **Telas reais:** quando a câmera entra num painel ou monitor, o que aparece é a tela verdadeira do sistema, com os seus dados. "Abrir esta tela" sai do filme e abre essa tela.
+- **Explorar livremente:** a câmera fica com você, na sala onde o filme estava. Escolha salas, entre nelas, caminhe. "Voltar ao filme" continua de onde parou.
+- **Sair:** botão Sair (ou Esc duas vezes). Você volta à sede exatamente como estava.
+

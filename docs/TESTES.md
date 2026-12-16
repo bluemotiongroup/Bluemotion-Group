@@ -56,3 +56,8 @@ Testes de carga (painel e funil com milhares de registros), avaliação automát
 - Worker executado contra o banco de teste: a fila `agents.dispatch` rodou no minuto e registrou a passagem sem consumir tarefas (sem chave de IA).
 - **Não testado aqui:** agentes com o modelo real (sem chave neste ambiente).
 
+## Bluemotion Experience (0.15.0) — resultado em 16/12/2026
+- `tests/unit/experiencia.test.ts` — roteiro: cenas na ordem, duração entre 3 e 6 min; abaixo da altura das paredes a câmera nunca cruza uma parede e fica a 30 cm delas, no mínimo; variação de velocidade abaixo de 0,9 m/s por quadro a 30 fps; mergulho em cada departamento, com rotas que existem e o monitor do Agente Comercial; o mesmo quadro em buscas repetidas.
+- `tests/e2e/experiencia.spec.ts` (projeto "empresa", Chrome com SwiftShader) — começa pelo botão da sede; câmera andando; trilha com nível de áudio acima de zero; pausar parado e continuar andando; próximo e anterior capítulo; os 8 mergulhos com os rótulos certos; o quadro mostra `/diretoria` e `/comercial` reais carregados; som desligado e ligado; exploração livre com escolha da sala do Estúdio e "Entrar em…"; volta ao filme; cartão final; "Voltar ao sistema" devolve a sede e o menu; Recepção › Conheça a Bluemotion → Começar → Sair volta para `/`. Evidências `evidence/e2e/experiencia-*.png`.
+- **Não testado aqui:** a qualidade alta com placa de vídeo real (o teste roda em renderização por software, na qualidade leve) e o som ouvido em caixas.
+

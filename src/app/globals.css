@@ -105,6 +105,7 @@
 @keyframes bm-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes bm-shimmer { to { transform: translateX(100%); } }
 @keyframes bm-motion { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes bm-title-out { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes bm-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .bm-enter { animation: bm-enter .35s cubic-bezier(.2,.7,.2,1) both; }
 .bm-live { animation: bm-pulse 1.6s ease-in-out infinite; }
@@ -121,6 +122,11 @@
   .bm-enter, .bm-live, .skeleton::after { animation: none; }
   * { scroll-behavior: auto !important; }
 }
+
+/* Tela exibida dentro da Bluemotion Experience (moldura do próprio sistema): só o conteúdo, sem menu e barra. */
+html[data-embedded] { --rail: 0px !important; }
+html[data-embedded] .bm-chrome { display: none !important; }
+html[data-embedded] body { background-attachment: scroll; }
 
 dialog { color: var(--color-ink); }
 dialog::backdrop { background: rgb(3 6 16 / 0.7); backdrop-filter: blur(4px); }

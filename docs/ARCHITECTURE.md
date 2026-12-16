@@ -119,6 +119,9 @@ Catálogo em `server/automations/definitions.ts`; executor em `runner.ts`; agend
 ## 6.1 Importação de projetos
 Fluxo: **envio** (CSV/XLSX/XLS) → **leitura** (`server/imports/read-file.ts`: CSV com papaparse; Excel numa *worker thread* isolada, `xlsx-worker.cjs`, com limite de tempo e memória) → **interpretação** (`lib/project-import/`: cabeçalho e aba, colunas por nome e por conteúdo, datas/valores/status brasileiros, área do projeto; o Jarvis sugere só as colunas que as regras não reconhecem) → **rascunho** (`project_imports`) → **conferência** na tela (correções salvas no rascunho, pré-visualização recalculada no servidor) → **execução** (`modules/project-import.ts`), linha a linha em pontos de salvamento, usando `createCompany`, `createProject` e `createTask` — as mesmas regras, permissões e auditoria do cadastro manual. Origem `import` em projetos, clientes e tarefas.
 
+## 6.2 Bluemotion Experience (0.15.0)
+Roda dentro da sede 3D (`src/app/(app)/sede`): o roteiro (`lib/experience/tour.ts`) é montado sobre as mesas reais, o diretor (`lib/experience/director.ts`) dá posição, alvo e campo de visão para qualquer instante, e `api.cinema` (em `scene/index.ts`) aplica isso no laço da cena, com o pós-processamento (`scene/cinema-post.ts`) criado só durante o filme. As telas reais entram por um `iframe` da mesma origem, deformado por `matrix3d` até os cantos projetados do painel; o `layout.tsx` marca `data-embedded` para esconder o menu dentro do quadro. A trilha é gerada pelo Web Audio (`sede/experience/audio.ts`). Detalhes em `docs/EXPERIENCIA.md`.
+
 ## 7. Evolução sem reconstrução
 - **Novo módulo:** tabelas em `schema.ts` + migração, funções em `modules/`, telas em `app/(app)/<modulo>`, permissões em `permissions.ts`, ferramentas para o Jarvis e item de menu.
 - **Novo agente:** uma entrada em `definitions.ts`.

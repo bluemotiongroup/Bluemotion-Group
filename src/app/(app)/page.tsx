@@ -19,7 +19,7 @@ function greeting() {
  * A página inicial é a própria sede: você entra pela recepção e vê a empresa funcionando.
  * Quem não tem acesso à visão da empresa vai direto para o primeiro módulo que pode usar.
  */
-export default async function Home({ searchParams }: { searchParams: Promise<{ sala?: string; caminhar?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ sala?: string; caminhar?: string; experiencia?: string }> }) {
   const actor = await requireActor();
   if (!can(actor, "company.view")) {
     const first = DEPARTMENTS.flatMap((d) => d.modules).find((m) => m.href !== "/" && m.perm && can(actor, m.perm));
@@ -28,5 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const sp = await searchParams;
   const sala = sp.sala && ZONE_BY_KEY.has(sp.sala as ZoneKey) ? (sp.sala as ZoneKey) : null;
   const state = await getHeadquartersState(getDb(), actor);
-  return <SedeView initial={JSON.parse(JSON.stringify(state))} greeting={`${greeting()}, ${actor.name.split(" ")[0]}.`} focus={sala} walk={!!sala && sp.caminhar === "1"} />;
+  // Telas que a pessoa pode abrir (a Bluemotion Experience só atravessa telas permitidas a quem assiste)
+  const allowed = DEPARTMENTS.flatMap((d) => d.modules).filter((m) => !m.perm || can(actor, m.perm)).map((m) => m.href.split("?")[0]);
+  return <SedeView initial={JSON.parse(JSON.stringify(state))} greeting={`${greeting()}, ${actor.name.split(" ")[0]}.`} focus={sala} walk={!!sala && sp.caminhar === "1"} allowed={allowed} experience={sp.experiencia === "1"} />;
 }

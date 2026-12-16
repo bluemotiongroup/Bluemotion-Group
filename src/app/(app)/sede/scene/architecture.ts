@@ -70,12 +70,17 @@ export function buildArchitecture(m: Mats, desks: Desk[], plannedKeys: Set<strin
 
   // Entrada: marquise, letreiro e portas de vidro
   b.box(10, 0.28, 5, m.white, 0, 3.6, B.z1 + 2.4);
-  b.box(10.1, 0.05, 5.1, m.brand, 0, 3.44, B.z1 + 2.4, 0, { cast: false, receive: false });
+  // Filete de luz azul só na borda da marquise (a face de baixo fica branca)
+  b.box(10.12, 0.06, 0.06, m.brand, 0, 3.47, B.z1 + 4.92, 0, { cast: false, receive: false });
+  for (const sx of [-5.03, 5.03]) b.box(0.06, 0.06, 5.0, m.brand, sx, 3.47, B.z1 + 2.4, 0, { cast: false, receive: false });
   for (const sx of [-4.6, 4.6]) b.cyl(0.12, 0.12, 3.5, m.frame, sx, 1.75, B.z1 + 4.6, 12);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshBasicMaterial({ map: wordmarkTexture(false), transparent: true, depthWrite: false }));
   sign.position.set(0, 4.35, B.z1 + 0.25); dynamic.add(sign);
+  // Portas automáticas de vidro: abrem quando alguém (ou a câmera) se aproxima da entrada
+  const entryDoors: THREE.Mesh[] = [];
   for (const sx of [-1.5, 1.5]) {
-    b.add(new THREE.BoxGeometry(2.9, 3.2, 0.03), m.glass, [sx * 1.0, 1.6, B.z1], undefined, undefined, { cast: false, receive: false });
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.2, 0.03), m.glass);
+    leaf.position.set(sx, 1.6, B.z1); leaf.userData.closedX = sx; dynamic.add(leaf); entryDoors.push(leaf);
     b.add(new THREE.BoxGeometry(0.06, 3.2, 0.08), m.frame, [sx * 2, 1.6, B.z1]);
   }
 
@@ -183,5 +188,5 @@ export function buildArchitecture(m: Mats, desks: Desk[], plannedKeys: Set<strin
 
   const group = b.build();
   group.add(dynamic);
-  return { group, labels, floors, rackLeds };
+  return { group, labels, floors, rackLeds, entryDoors };
 }

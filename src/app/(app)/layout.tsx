@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="min-h-dvh">
         <DeptRail depts={depts} pendingApprovals={pending} />
         <div className="transition-[padding] duration-300 lg:pl-[var(--rail)]">
-          <header className="sticky top-0 z-20 border-b border-line bg-[rgb(6_10_23/0.72)] backdrop-blur-xl">
+          <header className="bm-chrome sticky top-0 z-20 border-b border-line bg-[rgb(6_10_23/0.72)] backdrop-blur-xl">
             <div className="flex h-16 items-center gap-4 pl-16 pr-4 sm:pr-6 lg:px-8">
               <Breadcrumb />
               <div className="flex min-w-0 flex-1 items-center justify-end gap-2"><JumpPalette depts={depts} /><JarvisCommand enabled={can(actor, "jarvis.use")} /></div>
