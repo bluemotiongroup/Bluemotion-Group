@@ -18,7 +18,12 @@ import { todayISO } from "@/lib/format";
 import { TERMINAL, notifyRootFinished, resumeParentIfReady, type AgentTask } from "./tasks";
 import { STRATEGIC_DIRECTIVE } from "./directive";
 
-export const RUNTIME_VERSION = "2026-12-16.1";
+export const RUNTIME_VERSION = "2026-12-16.2";
+/** Tamanho máximo de cada resposta do modelo numa tarefa; relatórios maiores são continuados até MAX_CONTINUATIONS vezes. */
+const AGENT_MAX_TOKENS = 8000;
+const MAX_CONTINUATIONS = 3;
+/** Texto das partes, sem aparar: na continuação de um relatório, o espaço entre as partes importa. */
+const rawText = (content: Block[]) => content.map((b) => (b.type === "text" ? b.text : "")).join("");
 export const AGENTS_PAUSED_KEY = SETTING_KEYS.agentsPaused;
 /** Agentes que podem pesquisar na web quando a direção liga a opção (prospecção e inteligência de mercado). */
 export const WEB_SEARCH_AGENTS = ["comercial", "mercado"];
@@ -150,15 +155,29 @@ export async function runClaimedTask(t: AgentTask): Promise<RunOutcome> {
     const webSearch = WEB_SEARCH_AGENTS.includes(agentRow.key) && (await getSetting<boolean>(db, SETTING_KEYS.agentsWebSearch, false))
       ? { maxUses: Math.max(1, Math.min(10, Number(process.env.AGENTS_WEB_SEARCH_MAX_USES ?? 3))) } : undefined;
     let reply: string | null = null;
+    let partial = ""; // relatório que passou do limite de tamanho e está sendo continuado
+    let continuations = 0;
     for (let i = 0; i < MAX_STEPS && reply === null; i++) {
       if (await isAiPaused(db)) throw new AiUnavailableError("O Jarvis e os agentes foram pausados durante a execução.", "paused");
-      const res = await callModel({ task: def.task, actor, agentKey: agentRow.key, agentTaskId: t.id, request: { system, messages, tools, maxTokens: 3000, webSearch } });
+      const res = await callModel({ task: def.task, actor, agentKey: agentRow.key, agentTaskId: t.id, request: { system, messages, tools, maxTokens: AGENT_MAX_TOKENS, webSearch } });
       for (const notice of res.notices ?? []) {
         await db.insert(agentMessages).values({ taskId: t.id, kind: "info", fromAgentKey: agentRow.key, toAgentKey: "owner", body: notice.slice(0, 2000) });
       }
       messages.push({ role: "assistant", content: res.content });
       const calls = res.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
-      if (res.stopReason !== "tool_use" || !calls.length) { reply = textOf(res.content) || "(o agente não retornou texto)"; break; }
+      // Relatório cortado pelo limite de tamanho: pede a continuação em vez de entregar pela metade.
+      if (res.stopReason === "max_tokens" && !calls.length && continuations < MAX_CONTINUATIONS) {
+        partial += rawText(res.content);
+        continuations++;
+        messages.push({ role: "user", content: [{ type: "text", text: "Seu relatório foi cortado pelo limite de tamanho. Continue exatamente de onde parou, sem repetir nada do que já escreveu." }] });
+        continue;
+      }
+      if (res.stopReason !== "tool_use" || !calls.length) {
+        const cut = res.stopReason === "max_tokens" ? "\n\n(Relatório cortado pelo limite de tamanho.)" : "";
+        const body = continuations ? (partial + rawText(res.content)).trim() : textOf(res.content);
+        reply = (body + cut) || "(o agente não retornou texto)";
+        break;
+      }
       const results: Block[] = [];
       for (const call of calls) {
         const r = await executeTool({ actor, toolName: call.name, rawInput: call.input, callId: call.id, scopeId: `task:${t.id}`, agentTaskId: t.id, allowList });

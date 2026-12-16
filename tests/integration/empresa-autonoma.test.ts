@@ -24,6 +24,19 @@ import { ScriptedProvider, call, lastToolResult, makeUser, text, uid } from "../
  * EMPRESA AUTÔNOMA — núcleo de agentes (0.6.0). Provedor roteirizado no lugar do modelo; todo o resto é real:
  * banco, fila, permissões do mandante, matriz de autonomia, aprovações, delegação, falhas, pausa e indicadores.
  */
+/** Responde em partes: as primeiras param no limite de tamanho (max_tokens), a última termina normalmente. */
+class LongReportProvider implements LLMProvider {
+  readonly name = "relatorio-longo";
+  requests: ChatRequest[] = [];
+  constructor(private parts: string[]) {}
+  async chat(req: ChatRequest): Promise<ChatResponse> {
+    const i = this.requests.length;
+    this.requests.push(JSON.parse(JSON.stringify(req)));
+    const last = i >= this.parts.length - 1;
+    return { provider: this.name, model: req.model, content: [{ type: "text", text: this.parts[Math.min(i, this.parts.length - 1)] }], stopReason: last ? "end_turn" : "max_tokens", usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 } };
+  }
+}
+
 class FailingProvider implements LLMProvider {
   readonly name = "falhando";
   calls = 0;
@@ -134,6 +147,20 @@ describe("Runtime dos agentes", () => {
     const m = await companyMetrics(db());
     expect(m.totals.done).toBeGreaterThanOrEqual(1);
     expect(m.totals.autonomyRate).not.toBeNull();
+  });
+
+  it("relatório que passa do limite de tamanho é continuado e entregue inteiro, não cortado", async () => {
+    const owner = await makeUser("direcao");
+    const { task } = await assignTask(db(), owner, { agentKey: "mercado", title: "Radar longo", instructions: "Entregue o radar completo." });
+    const p = new LongReportProvider(["Oportunidade 1 e 2. ", "Oportunidade 3 e 4. ", "Oportunidade 5. Fim."]);
+    setProviderOverride({ provider: p, model: "claude-opus-5-5" });
+    await runOne();
+    const t = await taskById(task.id);
+    expect(t.status).toBe("done");
+    expect(t.result).toBe("Oportunidade 1 e 2. Oportunidade 3 e 4. Oportunidade 5. Fim.");
+    expect(p.requests).toHaveLength(3);
+    expect(p.requests[0].maxTokens).toBe(8000);
+    expect(JSON.stringify(p.requests[1].messages)).toContain("Continue exatamente de onde parou");
   });
 
   it("o agente nunca tem mais permissão que o mandante", async () => {

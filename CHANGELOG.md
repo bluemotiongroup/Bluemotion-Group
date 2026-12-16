@@ -5,8 +5,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões
 ## [0.12.1] — 2026-12-16
 ### Corrigido
 - **Configurações › Memória do Jarvis** dava erro 500 e a ferramenta `buscar_memoria` falhava quando chamada sem termo: a consulta ordenava pela constante 0, que o PostgreSQL lê como posição de coluna (erro 42P10). Sem termo, a lista agora é ordenada só pela data.
+- **Relatórios dos agentes cortados pela metade**: cada resposta do modelo numa tarefa tinha limite de 3.000 tokens, e o texto que parava no limite era gravado como se estivesse completo (o primeiro radar de oportunidades saiu com 2 das 5 oportunidades). O limite passou a 8.000 e, quando ainda assim o texto é cortado, o agente é chamado para continuar de onde parou (até 3 vezes); se mesmo assim não terminar, o relatório avisa que foi cortado.
 ### Testes
-- Teste de regressão em `tests/integration/rbac.test.ts` (141 no total).
+- Testes de regressão em `tests/integration/rbac.test.ts` (memória) e `tests/integration/empresa-autonoma.test.ts` (relatório longo). 142 no total.
 
 ## [0.12.0] — 2026-12-16 — Missão contínua e radar de oportunidades
 ### Adicionado
