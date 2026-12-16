@@ -32,7 +32,7 @@ export default async function CompanyPage() {
     <>
       <PageHeader title="Empresa" subtitle="Departamentos, agentes e o trabalho deles. Tudo aqui é lido dos registros do sistema: estados, tarefas, custos e indicadores."
         actions={<>
-          <ButtonLink href="/empresa/escritorio" variant="secondary"><Box size={15} />Escritório 3D</ButtonLink>
+          <ButtonLink href="/sede" variant="secondary"><Box size={15} />Sede digital</ButtonLink>
           <ButtonLink href="/empresa/autonomia" variant="secondary"><ShieldCheck size={15} />Matriz de autonomia</ButtonLink>
           {can(actor, "company.manage") && <RunQueueButton />}
         </>} />

@@ -39,6 +39,7 @@
 }
 
 /* Linha de movimento: só anima enquanto o Jarvis trabalha. */
+@keyframes sede-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes bm-motion { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 .motion-line { position: relative; overflow: hidden; height: 2px; }
 .motion-line[data-active="true"]::after {

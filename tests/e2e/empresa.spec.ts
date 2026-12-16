@@ -6,7 +6,7 @@ const EVID = "evidence/e2e";
 const shot = (page: Page, name: string, fullPage = true) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage });
 const DB = process.env.E2E_DATABASE_URL ?? "postgres://postgres:devpass@localhost:5432/bluemotion_e2e";
 
-test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do agente, matriz de autonomia e escritório 3D", async ({ page }) => {
+test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do agente, matriz de autonomia e sede digital 3D", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "Empresa", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Empresa" })).toBeVisible();
@@ -64,29 +64,60 @@ test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do a
   await pool.query(`insert into agent_messages (task_id, kind, from_agent_key, to_agent_key, body) values ($1, 'delegation', 'jarvis', 'comercial', 'Levantar oportunidades para o plano de crescimento')`, [taskId]);
   await pool.end();
 
-  await page.getByRole("link", { name: "Escritório 3D" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Escritório 3D" })).toBeVisible();
+  await page.getByRole("link", { name: "Sede digital" }).click();
+  await expect(page).toHaveURL(/\/sede$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sede digital" })).toBeAttached();
   const canvas = page.getByTestId("office-canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
   await expect(canvas).toHaveAttribute("data-agents", "23");
-  const office = () => page.evaluate(() => (window as unknown as { __bmOffice: { stateOf(k: string): string; links(): number } }).__bmOffice);
+  // Abertura na primeira visita da sessão, com opção de pular
+  const skip = page.getByRole("button", { name: "Pular abertura" });
+  await expect(skip).toBeVisible();
+  await shot(page, "empresa-05a-sede-abertura", false);
+  await skip.click({ timeout: 3000 }).catch(() => undefined); // com WebGL por software a abertura pode terminar antes do clique
+  await expect(skip).toBeHidden();
+  await expect(page.getByTestId("office-panel")).toContainText("Sede da Bluemotion");
+  await expect(page.getByTestId("office-panel")).toContainText("Integrações que faltam"); // sem chave de IA no teste
   await expect.poll(async () => (await page.evaluate(() => (window as any).__bmOffice.stateOf("jarvis")))).toBe("working");
   expect(await page.evaluate(() => (window as any).__bmOffice.stateOf("eventos"))).toBe("error");
+  expect(await page.evaluate(() => (window as any).__bmOffice.stateOf("financeiro"))).toBe("waiting_approval");
   expect(await page.evaluate(() => (window as any).__bmOffice.links())).toBeGreaterThanOrEqual(1);
-  void office;
+  expect(await page.evaluate(() => (window as any).__bmOffice.panelZones().length)).toBe(13);
+  // A delegação recém-gravada (Jarvis → Comercial) vira uma caminhada real até a mesa do Comercial
+  await expect.poll(async () => page.evaluate(() => (window as any).__bmOffice.walking()), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
   await page.waitForTimeout(800);
-  await shot(page, "empresa-05-escritorio-3d", false);
+  await shot(page, "empresa-05-sede-visao-geral", false);
+
+  // Diretoria: painel com dados reais e links de verdade
+  await page.getByRole("button", { name: "Diretoria", exact: true }).first().click();
+  const panel = page.getByTestId("office-panel");
+  await expect(panel).toContainText("Diretoria");
+  await page.waitForTimeout(1500);
+  await shot(page, "empresa-05b-sede-diretoria", false);
 
   // Clique no personagem do agente de Eventos, na posição real dele na tela
-  await page.getByRole("button", { name: "Eventos", exact: true }).click(); // foca a sala
-  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: /^Eventos e Mídia LED/ }).click(); // foca a sala
+  await page.waitForTimeout(1500);
   const pos = await page.evaluate(() => (window as any).__bmOffice.screenPositionOf("eventos"));
   await page.mouse.click(pos.x, pos.y);
-  const panel = page.getByTestId("office-panel");
   await expect(panel).toContainText("Agente de Eventos");
   await expect(panel).toContainText("Última execução falhou");
   await expect(panel).toContainText("Falha simulada no teste E2E");
-  await shot(page, "empresa-06-escritorio-agente-selecionado", false);
+  await shot(page, "empresa-06-sede-agente-selecionado", false);
+
+  // Modo caminhar: entra pela recepção e anda com o teclado
+  await page.getByRole("button", { name: "Caminhar" }).click();
+  await expect.poll(async () => page.evaluate(() => (window as any).__bmOffice.mode())).toBe("walk");
+  await page.waitForTimeout(1200);
+  await page.keyboard.down("w"); await page.waitForTimeout(1500); await page.keyboard.up("w");
+  await shot(page, "empresa-06b-sede-caminhando", false);
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => page.evaluate(() => (window as any).__bmOffice.mode())).toBe("overview");
+
+  // O endereço antigo do escritório 3D leva à sede
+  await page.goto("/empresa/escritorio");
+  await expect(page).toHaveURL(/\/sede$/);
+  await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
 
   // A lista lateral (alternativa em texto) seleciona também vagas planejadas
   await page.locator('[data-agent-item="juridico"]').click();

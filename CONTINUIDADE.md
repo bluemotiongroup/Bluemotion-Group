@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 16/12/2026 · **Versão:** 0.12.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 16/12/2026 · **Versão:** 0.13.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
@@ -8,6 +8,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
+- A 0.13.0 cria a **Sede Digital** (`/sede`): a empresa numa sede 3D com 13 ambientes, agentes guiados pelo estado real e painéis com dados do sistema. Plano, dependências e próximas fases em `docs/SEDE_DIGITAL.md`.
 - A 0.12.0 coloca a **missão contínua** do proprietário (16/12/2026) no prompt do Jarvis e de todos os agentes e cria a rotina semanal "Radar de oportunidades" (Agente de Inteligência de Mercado, segundas às 10h). O radar v1 feito à mão está na planilha "Radar de oportunidades Bluemotion" (artefato Sheets do proprietário).
 - A 0.11.0 liga o WhatsApp pela **Zernio**, a parceira que a Bluemotion usou para conectar o número +55 19 99621-3831 em coexistência: falta só `WHATSAPP_ZERNIO_API_KEY` no Railway e o botão de conectar o webhook.
 - A 0.10.0 permite usar o **número do aplicativo WhatsApp Business** (coexistência) pela 360dialog, parceiro oficial da Meta: respostas da equipe pelo celular entram na conversa e pausam o agente. Contratar a 360dialog é decisão do proprietário (há mensalidade).
@@ -43,6 +44,10 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 | `src/server/agents/org.ts` | 22 departamentos (missão, área) |
 | `src/server/agents/tasks.ts` | Domínio: sincronizar estrutura, atribuir/delegar, escalar, ação humana (nível 4), aprovação → tarefa, cancelar, devolver, configurar agente e matriz, consultas |
 | `src/server/agents/runtime.ts` | Fila e execução no worker (claim, execução, sucesso/falha, recuperação, despacho) |
+| `src/lib/hq-layout.ts` | 0.13.0 — planta da Sede Digital: salas, mesas, paredes, rotas de caminhada e colisão |
+| `src/server/hq/state.ts` · `src/app/api/sede/estado/route.ts` | 0.13.0 — estado da sede: empresa + painéis das salas com dados reais e permissões + histórico curto por agente |
+| `src/app/(app)/sede/` | 0.13.0 — página, interface (`Sede3D.tsx`) e cena Three.js (`scene/`: arquitetura, móveis, painéis, agentes) |
+| `docs/SEDE_DIGITAL.md` | 0.13.0 — plano, o que está pronto, dependências e próximas fases da sede |
 | `src/server/agents/metrics.ts` | Indicadores reais (autonomia, sucesso, intervenções, custo) |
 | `src/server/agents/state.ts` | Estado da empresa para telas e 3D |
 | `src/server/ai/tools/org.ts` | Ferramentas `atribuir_tarefa`, `acompanhar_tarefas`, `indicadores_empresa`, `escalar`, `preparar_acao_humana` |
@@ -78,6 +83,8 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 
 - 0.7.0: typecheck ok, **101/101** testes (12 novos em `operacao-comercial.test.ts`), **7/7** E2E (novo: `operacao-comercial.spec.ts`), build ok.
 
+- 0.13.0: typecheck ok, **147/147** testes, build ok, cenário E2E da Empresa (que percorre a Sede Digital no Chrome com WebGL por software) ok; revisão visual por capturas das salas, da abertura e do modo caminhar.
+- 0.12.1: typecheck ok, **142/142** testes, build ok.
 - 0.12.0: typecheck ok, **140/140** testes, build ok.
 - 0.11.0: typecheck ok, **138/138** testes, **9/9** E2E, build ok.
 - 0.10.0: typecheck ok, **134/134** testes, **9/9** E2E, build ok.
@@ -105,6 +112,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 6. Aprovar o limite mensal de IA incluindo os agentes autônomos.
 
 ## 7. Próximas tarefas (em ordem)
+0. **Sede Digital, fase 2** (`docs/SEDE_DIGITAL.md`): reunião real na sala de reuniões quando há subtarefas, decidir aprovações e atribuir tarefas pela ficha do agente na sede.
 1. **Homologação com IA real:** rodar "Jarvis, precisamos aumentar o faturamento em 30%" e 10 tarefas por departamento; medir custo por tarefa, taxa de sucesso, autonomia real e qualidade; ajustar instruções e tetos.
 2. **Fase 5 (parte feita na 0.7.0):** metas comerciais do mês e relatório mensal do Agente de BI já existem; faltam metas dos demais departamentos e o relatório semanal.
 3. **Eventos de domínio:** "proposta aceita" cria tarefa de onboarding para Atendimento e de planejamento para a frente do projeto, sem comando.

@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.13.0] — 2026-12-16 — Sede Digital
+### Adicionado
+- **Sede Digital** (`/sede`, menu "Sede digital"): a Bluemotion numa sede 3D navegável com 13 ambientes (recepção, diretoria/centro de comando, comercial, atendimento, marketing, criação, estúdio audiovisual, eventos e mídia LED, financeiro, tecnologia e IA, sala de reuniões, convivência e operações). Plano e dependências em `docs/SEDE_DIGITAL.md`.
+- Os 23 agentes têm mesa, computador e figura própria. A postura mostra o estado gravado no banco (trabalhando, disponível, aguardando aprovação, falha, pausado); o monitor mostra a tarefa atual; vagas planejadas aparecem como mesa reservada. Um agente só caminha quando há uma mensagem real (delegação, relatório ou escalonamento) e vai até quem a recebeu.
+- Cada sala tem um painel com números reais do sistema (`src/server/hq/state.ts`, rota `/api/sede/estado`), respeitando permissões: quem não vê valores financeiros recebe "sem permissão". Módulos que ainda não existem aparecem como dependência, sem número inventado. As luzes dos servidores só piscam com o worker rodando.
+- Navegação: visão geral, modo caminhar (teclado e mouse, com colisão), voo até cada sala, atalho para a Diretoria, tela cheia, menu rápido de salas e agentes, ficha do agente com histórico, detalhe da sala com links para as telas, abertura na primeira visita (com "Pular" e "Não mostrar de novo") e lista quando o 3D não abre.
+### Alterado
+- `/empresa/escritorio` redireciona para a Sede Digital, que substitui o escritório 3D v1 (removidos `Office3D.tsx`, `OfficeView.tsx` e `lib/office-layout.ts`, sem uso). A rota `/api/empresa/estado` continua.
+### Testes
+- `tests/unit/sede-layout.test.ts` (planta: salas, mesas, rotas e colisão) e `tests/integration/sede-digital.test.ts` (painéis, histórico, permissões e sinal do worker). O cenário E2E da Empresa passou a percorrer a sede: abertura, estados, caminhada causada pela delegação, Diretoria, clique no agente, modo caminhar e redirecionamento.
+
 ## [0.12.1] — 2026-12-16
 ### Corrigido
 - **Configurações › Memória do Jarvis** dava erro 500 e a ferramenta `buscar_memoria` falhava quando chamada sem termo: a consulta ordenava pela constante 0, que o PostgreSQL lê como posição de coluna (erro 42P10). Sem termo, a lista agora é ordenada só pela data.

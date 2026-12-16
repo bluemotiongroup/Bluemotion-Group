@@ -36,7 +36,7 @@ export const PERMISSIONS = {
   "finance.edit": "Alterar informações financeiras",
   "finance.view_partners": "Ver valores e distribuições dos sócios (Agnaldo e Cristiano)",
   "jarvis.use": "Usar o Jarvis",
-  "company.view": "Ver a empresa: departamentos, agentes, tarefas de agentes e escritório 3D",
+  "company.view": "Ver a empresa: departamentos, agentes, tarefas de agentes e sede digital 3D",
   "company.assign": "Atribuir tarefas aos agentes e departamentos",
   "company.manage": "Pausar agentes, alterar tetos de autonomia e a matriz de autonomia",
   "media.view": "Ver a mídia LED: telas, ocupação, reservas e receita",
