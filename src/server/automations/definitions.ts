@@ -57,6 +57,11 @@ export const AUTOMATION_DEFINITIONS = [
     scheduleCron: "0 8 1 * *", params: {}, autonomyLevel: 2,
   },
   {
+    key: "agentes.radar_semanal", category: "Agentes", name: "Radar de oportunidades da semana",
+    description: "Segundas às 10h: o Agente de Inteligência de Mercado entrega de 3 a 5 oportunidades de receita, produto, tecnologia ou expansão, estruturadas e classificadas, priorizando o que gera dinheiro mais rápido (missão contínua do proprietário).",
+    scheduleCron: "0 10 * * 1", params: {}, autonomyLevel: 2,
+  },
+  {
     key: "midia.verificar_anuncios", category: "Mídia LED", name: "Verificar anúncios e criar cobranças",
     description: "A cada 5 minutos: analisa as artes em espera (regras + IA), recusa o que não pode ser veiculado e cria no Asaas a cobrança do que foi aprovado.",
     scheduleCron: "*/5 * * * *", params: { max: 5 }, autonomyLevel: 3,

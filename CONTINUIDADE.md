@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 14/12/2026 · **Versão:** 0.11.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 16/12/2026 · **Versão:** 0.12.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
@@ -8,11 +8,19 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
+- A 0.12.0 coloca a **missão contínua** do proprietário (16/12/2026) no prompt do Jarvis e de todos os agentes e cria a rotina semanal "Radar de oportunidades" (Agente de Inteligência de Mercado, segundas às 10h). O radar v1 feito à mão está na planilha "Radar de oportunidades Bluemotion" (artefato Sheets do proprietário).
 - A 0.11.0 liga o WhatsApp pela **Zernio**, a parceira que a Bluemotion usou para conectar o número +55 19 99621-3831 em coexistência: falta só `WHATSAPP_ZERNIO_API_KEY` no Railway e o botão de conectar o webhook.
 - A 0.10.0 permite usar o **número do aplicativo WhatsApp Business** (coexistência) pela 360dialog, parceiro oficial da Meta: respostas da equipe pelo celular entram na conversa e pausam o agente. Contratar a 360dialog é decisão do proprietário (há mensalidade).
 - A 0.9.0 coloca os **agentes no WhatsApp** (API oficial da Meta): atendimento automático, lead no CRM, passagem para a equipe, permissão e descadastro, retomada opcional com teto. Ativação depende do proprietário: app e número na Meta, variáveis `WHATSAPP_*` no Railway e o webhook.
 - A 0.8.0 acrescenta a **Mídia LED com venda automática**: página pública `/anuncie`, verificação da arte por regras e IA, cobrança e nota pelo Asaas, webhook, player por link em cada tela e comprovante de exibição. Ativação depende do proprietário: chave e webhook do Asaas, cadastro das telas com preço e o link do player no software de cada tela.
 - Diagnóstico completo e plano de 14 fases: documento "Bluemotion Autonomous Company — diagnóstico e plano" (entregue junto com esta versão).
+
+## 1.0 Estado em 16/12/2026
+- Produção no ar e saudável (web, worker, Postgres; `/api/health` ok). O proprietário entrou no sistema.
+- Vendas da Mídia LED **fechadas** até: cadastrar as telas (resolução, inserção, ciclo, horário e preço por semana) e configurar `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` (web **e** worker) com o webhook no Asaas.
+- WhatsApp: falta `WHATSAPP_ZERNIO_API_KEY` (web **e** worker) e o botão "Conectar o webhook na Zernio".
+- A reserva online só aceita imagem; as telas exibem vídeo de até 20 s (vídeo exige armazenamento de arquivos).
+- Lista de prospecção da Mídia LED (15 empresas de Sumaré) entregue em CSV para Comercial › Importar leads; não fica no repositório.
 
 ## 1.1 Produção (14/12/2026)
 - **Endereço:** https://web-production-2d12a427.up.railway.app — projeto Railway "lively-passion", ambiente production, região us-east4.
@@ -70,6 +78,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 
 - 0.7.0: typecheck ok, **101/101** testes (12 novos em `operacao-comercial.test.ts`), **7/7** E2E (novo: `operacao-comercial.spec.ts`), build ok.
 
+- 0.12.0: typecheck ok, **140/140** testes, build ok.
 - 0.11.0: typecheck ok, **138/138** testes, **9/9** E2E, build ok.
 - 0.10.0: typecheck ok, **134/134** testes, **9/9** E2E, build ok.
 - 0.9.0: typecheck ok, **131/131** testes (14 novos em `whatsapp.test.ts`), **9/9** E2E (novo: `operacao-whatsapp.spec.ts`), build ok.

@@ -159,8 +159,23 @@ describe("Resultados comerciais: atividade não é faturamento", () => {
 describe("Rotinas dos agentes", () => {
   it("estão cadastradas como automações de nível 2 com agenda", () => {
     const keys = AUTOMATION_DEFINITIONS.filter((a) => a.category === "Agentes");
-    expect(keys.map((a) => a.key).sort()).toEqual(["agentes.comercial_diario", "agentes.conteudo_semanal", "agentes.qualificacao_semanal", "agentes.relatorio_mensal"]);
+    expect(keys.map((a) => a.key).sort()).toEqual(["agentes.comercial_diario", "agentes.conteudo_semanal", "agentes.qualificacao_semanal", "agentes.radar_semanal", "agentes.relatorio_mensal"]);
     for (const a of keys) { expect(a.autonomyLevel).toBe(2); expect(a.scheduleCron).toBeTruthy(); expect(ROUTINE_HANDLERS[a.key]).toBeTruthy(); }
+  });
+
+  it("radar semanal: rotina do Agente de Inteligência de Mercado, sem IA não cria tarefa", async () => {
+    const def = AUTOMATION_DEFINITIONS.find((a) => a.key === "agentes.radar_semanal")!;
+    expect(def.scheduleCron).toBe("0 10 * * 1");
+    const r = await runAutomation("agentes.radar_semanal", "test");
+    expect(r.status).toBe("success");
+    expect(JSON.stringify(r.result)).toMatch(/IA não configurada/);
+  });
+
+  it("a diretriz estratégica do proprietário mantém as autorizações da matriz de autonomia", async () => {
+    const { STRATEGIC_DIRECTIVE } = await import("@/server/agents/directive");
+    expect(STRATEGIC_DIRECTIVE).toMatch(/matriz de autonomia/);
+    expect(STRATEGIC_DIRECTIVE).toMatch(/Investimentos, contratos, compromissos financeiros/);
+    expect(STRATEGIC_DIRECTIVE).toMatch(/Nunca invente dados/);
   });
 
   it("sem IA configurada, a rotina não cria tarefa e registra o motivo", async () => {

@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.12.0] — 2026-12-16 — Missão contínua e radar de oportunidades
+### Adicionado
+- **Diretriz estratégica do proprietário** (`src/server/agents/directive.ts`): a "missão contínua" de 16/12/2026 entra no prompt do Jarvis e de todos os agentes, em toda conversa e tarefa. Eles passam a procurar novas receitas, escala e melhorias, a estruturar cada oportunidade (posicionamento, público, entrega, preço, margem, aquisição, investimento, retorno) e a registrar no relatório uma seção "OPORTUNIDADE IDENTIFICADA". A matriz de autonomia não muda: investimentos, contratos, compromissos financeiros e alterações críticas continuam passando por aprovação.
+- **Rotina "Radar de oportunidades da semana"** (`agentes.radar_semanal`, segundas às 10h, nível 2): o Agente de Inteligência de Mercado entrega de 3 a 5 oportunidades classificadas por potencial financeiro, facilidade, velocidade e impacto, priorizando o que gera dinheiro mais rápido, sem repetir radares anteriores.
+### Corrigido
+- O prompt do Jarvis dizia que Mídia LED e WhatsApp não existiam. Agora ele sabe que os módulos existem (/midia, /anuncie, /whatsapp) e orienta o usuário a abrir as telas, já que ainda não tem ferramentas para consultá-los.
+### Testes
+- 2 cenários novos em `tests/integration/operacao-comercial.test.ts` (140 no total).
+
 ## [0.11.0] — 2026-12-15 — WhatsApp pela Zernio
 ### Adicionado
 - **Provedor Zernio** (parceira oficial da Meta pela qual a Bluemotion ligou o número do aplicativo WhatsApp Business em coexistência). Basta `WHATSAPP_ZERNIO_API_KEY`: o sistema acha a conta de WhatsApp da chave, responde dentro da conversa da Zernio e abre conversa com modelo quando precisa.

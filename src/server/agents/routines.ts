@@ -90,6 +90,20 @@ export const ROUTINE_HANDLERS: Record<string, (tx: Tx, params: Record<string, un
     });
   },
 
+  /** Toda segunda: radar de oportunidades (missão contínua do proprietário, 16/12/2026). Sempre há o que analisar. */
+  "agentes.radar_semanal": async (tx) => {
+    const today = todayISO(tz());
+    return enqueue(tx, "agentes.radar_semanal", {
+      agentKey: "mercado", title: `Radar de oportunidades da semana de ${today.split("-").reverse().join("/")}`,
+      instructions: `Entregue o radar de oportunidades desta semana, seguindo a diretriz estratégica do proprietário.
+1. Antes, use "acompanhar_tarefas" para ver os radares anteriores e não repita oportunidades já apresentadas; atualize-as só se houver fato novo.
+2. Traga de 3 a 5 oportunidades, misturando ganhos rápidos e apostas de longo prazo: novas receitas, serviços que aumentem o ticket médio, receitas recorrentes, monetização das telas de LED (ParkCity Sumaré, shopping de Mogi Mirim e painel do centro de Sumaré), dos equipamentos e estruturas de eventos e dos pacotes audiovisuais, produtos escaláveis (inclusive a própria tecnologia do BLUEMOTION OS), parcerias e novos mercados.
+3. Para cada uma: nome e posicionamento; proposta de valor; público ideal; estrutura de entrega; preço sugerido; margem estimada; estratégia de aquisição; possibilidade de automação e escala; investimento necessário; potencial de faturamento mensal; prazo de retorno; e notas de 1 a 5 para potencial financeiro, facilidade de implementação, velocidade até o primeiro dinheiro e impacto estratégico.
+4. Ordene pelo que gera dinheiro mais rápido. Para a primeira da lista, proponha o primeiro passo que pode ser feito nesta semana dentro das permissões existentes.
+5. Use os dados do sistema (CRM, propostas, mídia, histórico) e, se a pesquisa web estiver disponível para você, referências de mercado com a fonte. Marque cada número como DADO CONFIRMADO, ESTIMATIVA ou HIPÓTESE.`,
+    });
+  },
+
   /** Dia 1 de cada mês: relatório do funil do mês anterior, etapa por etapa. */
   "agentes.relatorio_mensal": async (tx) => {
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(opportunities)

@@ -16,8 +16,9 @@ import { errorMessage, UnauthenticatedError } from "../errors";
 import { logger } from "../logger";
 import { todayISO } from "@/lib/format";
 import { TERMINAL, notifyRootFinished, resumeParentIfReady, type AgentTask } from "./tasks";
+import { STRATEGIC_DIRECTIVE } from "./directive";
 
-export const RUNTIME_VERSION = "2026-12-14.1";
+export const RUNTIME_VERSION = "2026-12-16.1";
 export const AGENTS_PAUSED_KEY = SETTING_KEYS.agentsPaused;
 /** Agentes que podem pesquisar na web quando a direção liga a opção (prospecção e inteligência de mercado). */
 export const WEB_SEARCH_AGENTS = ["comercial", "mercado"];
@@ -78,6 +79,8 @@ async function systemPrompt(db: DB, def: AgentDef, ceiling: number, requesterNam
   const [dept] = await db.select().from(departments).where(eq(departments.slug, def.departmentSlug));
   const superior = def.reportsTo ? getAgent(def.reportsTo) : null;
   return `${def.instructions}
+
+${STRATEGIC_DIRECTIVE}
 
 SUA POSIÇÃO NA BLUEMOTION
 Cargo: ${def.title} — departamento ${dept?.name ?? def.departmentSlug}${dept?.mission ? ` (${dept.mission})` : ""}.
