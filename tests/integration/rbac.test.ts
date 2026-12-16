@@ -70,3 +70,17 @@ describe("permissões", () => {
     expect(toolsForActor(dir).map((t) => t.name)).toContain("criar_proposta");
   });
 });
+
+describe("Memória do Jarvis", () => {
+  it("lista sem termo de busca (tela Configurações › Memória) e busca com termo", async () => {
+    const { addMemory, searchMemory } = await import("@/server/modules/memory");
+    const { getDb } = await import("@/server/db/client");
+    const { makeUser } = await import("../helpers");
+    const admin = await makeUser("admin");
+    await addMemory(getDb(), admin, { scope: "company", content: "Painel do centro de Sumaré custa R$ 1.800 por mês", source: "teste" });
+    const all = await searchMemory(getDb(), admin, { limit: 10 });
+    expect(all.length).toBeGreaterThan(0);
+    const found = await searchMemory(getDb(), admin, { q: "painel" });
+    expect(found.some((m) => m.content.includes("Painel do centro"))).toBe(true);
+  });
+});

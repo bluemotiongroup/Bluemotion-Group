@@ -58,6 +58,7 @@ export async function searchMemory(tx: Tx, actor: Actor, opts: { q?: string; sco
   const rank = q ? sql<number>`ts_rank(to_tsvector('portuguese', ${aiMemory.content}), plainto_tsquery('portuguese', ${q}))` : sql<number>`0`;
   if (q) conds.push(sql`(to_tsvector('portuguese', ${aiMemory.content}) @@ plainto_tsquery('portuguese', ${q}) or ${aiMemory.content} ilike ${"%" + q + "%"})`);
   return tx.select({ m: aiMemory, author: users.name, rank }).from(aiMemory).leftJoin(users, eq(users.id, aiMemory.createdBy))
-    .where(and(...conds)).orderBy(desc(rank), desc(aiMemory.validFrom)).limit(opts.limit ?? 20)
+    // Sem termo, o rank é a constante 0: "ORDER BY 0" seria lido pelo PostgreSQL como posição de coluna (erro 42P10).
+    .where(and(...conds)).orderBy(...(q ? [desc(rank), desc(aiMemory.validFrom)] : [desc(aiMemory.validFrom)])).limit(opts.limit ?? 20)
     .then((rows) => rows.map((r) => ({ ...r.m, author: r.author })));
 }

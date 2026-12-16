@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.12.1] — 2026-12-16
+### Corrigido
+- **Configurações › Memória do Jarvis** dava erro 500 e a ferramenta `buscar_memoria` falhava quando chamada sem termo: a consulta ordenava pela constante 0, que o PostgreSQL lê como posição de coluna (erro 42P10). Sem termo, a lista agora é ordenada só pela data.
+### Testes
+- Teste de regressão em `tests/integration/rbac.test.ts` (141 no total).
+
 ## [0.12.0] — 2026-12-16 — Missão contínua e radar de oportunidades
 ### Adicionado
 - **Diretriz estratégica do proprietário** (`src/server/agents/directive.ts`): a "missão contínua" de 16/12/2026 entra no prompt do Jarvis e de todos os agentes, em toda conversa e tarefa. Eles passam a procurar novas receitas, escala e melhorias, a estruturar cada oportunidade (posicionamento, público, entrega, preço, margem, aquisição, investimento, retorno) e a registrar no relatório uma seção "OPORTUNIDADE IDENTIFICADA". A matriz de autonomia não muda: investimentos, contratos, compromissos financeiros e alterações críticas continuam passando por aprovação.
