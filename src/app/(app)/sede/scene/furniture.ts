@@ -171,3 +171,49 @@ export function receptionDesk(b: StaticBuilder, m: Mats, x: number, z: number) {
   // Área de trabalho interna, mais baixa
   b.add(new THREE.BoxGeometry(2.2, 0.04, 0.6), m.white, [x, 0.74, z + R - 0.62], [0, 0, 0]);
 }
+
+/** Treliça quadrada (estrutura de palco) entre dois pontos alinhados a um eixo. */
+function truss(b: StaticBuilder, m: Mats, from: [number, number, number], to: [number, number, number], size = 0.3) {
+  const [x0, y0, z0] = from, [x1, y1, z1] = to;
+  const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  const vertical = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, h = size / 2;
+  for (const [a, c] of [[-h, -h], [-h, h], [h, -h], [h, h]] as const) {
+    if (vertical) b.add(new THREE.BoxGeometry(0.035, len, 0.035), m.steel, [cx + a, cy, cz + c], undefined, undefined, { cast: true, receive: false });
+    else b.add(new THREE.BoxGeometry(len, 0.035, 0.035), m.steel, [cx, cy + a, cz + c], undefined, undefined, { cast: true, receive: false });
+  }
+  const rungs = Math.floor(len / 0.6);
+  for (let i = 0; i <= rungs; i++) {
+    const t = -len / 2 + (i * len) / Math.max(1, rungs);
+    if (vertical) { b.box(size, 0.025, 0.025, m.steel, cx, cy + t, cz + h, 0, { cast: false, receive: false }); b.box(size, 0.025, 0.025, m.steel, cx, cy + t, cz - h, 0, { cast: false, receive: false }); }
+    else { b.box(0.025, size, 0.025, m.steel, cx + t, cy, cz + h, 0, { cast: false, receive: false }); b.box(0.025, size, 0.025, m.steel, cx + t, cy, cz - h, 0, { cast: false, receive: false }); }
+  }
+}
+
+/**
+ * Palco de evento: praticável, treliça em pórtico, moving heads e line arrays (desligados) emoldurando o painel da sala,
+ * que vira o telão de LED do palco. As mesas dos agentes de Eventos e Mídia ficam de frente, como uma mesa de operação.
+ */
+export function eventStage(b: StaticBuilder, m: Mats, cx: number, zBack: number) {
+  const depth = 3.0, w = 10.4, top = 0.5;
+  b.box(w, top, depth, m.graphite, cx, top / 2, zBack + depth / 2);
+  b.box(w, 0.05, 0.03, m.brand, cx, top - 0.04, zBack + depth + 0.005, 0, { cast: false, receive: false });
+  b.box(1.4, 0.25, 0.55, m.graphite, cx + w / 2 - 1.2, 0.125, zBack + depth + 0.28);
+  // Pórtico de treliça
+  const zt = zBack + 0.55, hx = 4.1, yTop = 4.15;
+  truss(b, m, [cx - hx, top, zt], [cx - hx, yTop, zt]);
+  truss(b, m, [cx + hx, top, zt], [cx + hx, yTop, zt]);
+  truss(b, m, [cx - hx, yTop, zt], [cx + hx, yTop, zt]);
+  // Moving heads pendurados na treliça
+  for (let i = 0; i < 5; i++) {
+    const x = cx - 3.2 + i * 1.6;
+    b.box(0.34, 0.12, 0.24, m.graphite, x, yTop - 0.24, zt + 0.12, 0, { cast: false, receive: false });
+    b.cyl(0.11, 0.13, 0.3, m.graphite, x, yTop - 0.48, zt + 0.12, 14, [0.45, 0, 0]);
+  }
+  // Line arrays nas laterais, em leve curva
+  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) {
+    b.add(new THREE.BoxGeometry(0.62, 0.2, 0.46), m.graphite, [cx + sx * (hx + 0.85), 3.75 - i * 0.22, zt + 0.35 + i * 0.03], [0.04 * i, 0, 0]);
+  }
+  // Retornos de palco
+  for (const sx of [-1, 1]) b.add(new THREE.BoxGeometry(0.7, 0.32, 0.45), m.graphite, [cx + sx * 1.6, top + 0.16, zBack + depth - 0.4], [-0.45, 0, 0]);
+}

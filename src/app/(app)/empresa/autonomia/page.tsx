@@ -28,7 +28,7 @@ export default async function AutonomyPage() {
 
   return (
     <>
-      <PageHeader title="Matriz de autonomia" subtitle={<>O que cada agente pode fazer sozinho numa tarefa autônoma. <Link className="underline" href="/empresa">Voltar para Empresa</Link></>} />
+      <PageHeader title="Matriz de autonomia" subtitle={<>O que cada agente pode fazer sozinho numa tarefa autônoma. <Link className="underline" href="/empresa">Voltar para Agentes de IA</Link></>} />
       <Panel className="mb-6" title="Como funciona">
         <ul className="space-y-1.5 text-sm">
           <li><b>{AUTONOMY_LABEL[1]}</b>: consultas e ações internas reversíveis. O agente executa e registra.</li>

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { BUILDING, WALL_H, ZONES, computeWalls, type Desk, type ZoneKey } from "@/lib/hq-layout";
 import { StaticBuilder, textSprite, wordmarkTexture, type Mats } from "./common";
-import { bookshelf, chair, coffeeBar, coffeeTable, meetingTable, monitorFrame, plant, receptionDesk, serverRack, sofa, studioSet, tallPlant, workDesk } from "./furniture";
+import { bookshelf, chair, coffeeBar, coffeeTable, meetingTable, monitorFrame, plant, receptionDesk, serverRack, sofa, studioSet, tallPlant, workDesk, eventStage } from "./furniture";
 
 /**
  * Arquitetura da sede: pisos, paredes de vidro com caixilhos, fachada, entrada com marquise, praça externa
@@ -17,7 +17,7 @@ export function buildArchitecture(m: Mats, desks: Desk[], plannedKeys: Set<strin
 
   // Terreno, praça de entrada e jardins
   b.add(new THREE.PlaneGeometry(260, 220), m.ground, [cx, -0.02, cz + 10], [-Math.PI / 2, 0, 0], undefined, { cast: false, receive: true });
-  b.add(new THREE.PlaneGeometry(B.x1 - B.x0 + 16, 22), m.concrete, [cx, -0.01, B.z1 + 11], [-Math.PI / 2, 0, 0], undefined, { cast: false, receive: true });
+  b.add(new THREE.PlaneGeometry(B.x1 - B.x0 + 16, 22), m.plaza, [cx, -0.01, B.z1 + 11], [-Math.PI / 2, 0, 0], undefined, { cast: false, receive: true });
   for (const sx of [-1, 1]) {
     b.box(18, 0.4, 7, m.lawn, sx * 20, 0.2, B.z1 + 12);
     for (let i = 0; i < 4; i++) tallPlant(b, m, sx * (13 + i * 4.5), B.z1 + 12);
@@ -143,9 +143,8 @@ export function buildArchitecture(m: Mats, desks: Desk[], plannedKeys: Set<strin
   // Estúdio audiovisual
   studioSet(b, m, -26, -17, 12);
   for (const [px, pz] of [[-35, -9], [-15, -23]] as const) plant(b, m, px, pz);
-  // Eventos e Mídia LED: treliça com módulos de LED desligados (decoração) e cases de equipamento
-  for (const sx of [-12.6, -0.6]) b.box(0.18, 3.0, 0.18, m.steel, sx, 1.5, -19.5);
-  b.box(12.2, 0.18, 0.18, m.steel, -6.6, 3.0, -19.5);
+  // Eventos e Mídia LED: palco com treliça, luz e som em volta do painel da sala (o "telão") e cases de equipamento
+  eventStage(b, m, -6, -23.95);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.box(1.0, 0.5, 0.4, i % 2 ? m.graphite : m.frame, -12 + i * 1.15 + j * 0.2, 0.25 + j * 0.5, -12.5 + (i % 2) * 0.6);
   for (let i = 0; i < 3; i++) b.box(1.2, 0.9, 0.8, m.graphite, 0.6 - i * 1.3, 0.45, -10.2);
   // Tecnologia e IA: fileira de racks (os LEDs são dinâmicos e só piscam quando o worker está rodando)

@@ -12,7 +12,7 @@ import { AGENT_STATE, CAPABILITY, TASK_STATUS, pct, usd } from "./labels";
 import { AssignForm, type AssignableAgent } from "./AssignForm";
 import { RunQueueButton } from "./RunQueueButton";
 
-export const metadata = { title: "Empresa" };
+export const metadata = { title: "Agentes de IA" };
 export const dynamic = "force-dynamic";
 
 const AREAS: OrgArea[] = ["diretoria", "receita", "entrega", "financas", "suporte"];
@@ -30,9 +30,9 @@ export default async function CompanyPage() {
 
   return (
     <>
-      <PageHeader title="Empresa" subtitle="Departamentos, agentes e o trabalho deles. Tudo aqui é lido dos registros do sistema: estados, tarefas, custos e indicadores."
+      <PageHeader title="Agentes de IA" subtitle="Departamentos, agentes e o trabalho deles. Tudo aqui é lido dos registros do sistema: estados, tarefas, custos e indicadores."
         actions={<>
-          <ButtonLink href="/sede" variant="secondary"><Box size={15} />Sede digital</ButtonLink>
+          <ButtonLink href="/?sala=tecnologia" variant="secondary"><Box size={15} />Ver na sede</ButtonLink>
           <ButtonLink href="/empresa/autonomia" variant="secondary"><ShieldCheck size={15} />Matriz de autonomia</ButtonLink>
           {can(actor, "company.manage") && <RunQueueButton />}
         </>} />

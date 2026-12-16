@@ -14,30 +14,31 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentActor()) redirect("/");
   const sp = await searchParams;
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-studio p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-display text-2xl font-semibold tracking-[-0.02em]">bluemotion</span>
-          <span className="rounded bg-motion px-1.5 py-px font-display text-xs font-semibold">OS</span>
-        </div>
-        <div className="max-w-md">
-          <p className="font-display text-[38px] font-semibold leading-[1.1] tracking-[-0.02em]">Comercial, produção, eventos e mídia no mesmo lugar.</p>
-          <p className="mt-4 text-studio-ink">Clientes, propostas, projetos e a equipe conectados — com o Jarvis acompanhando o que precisa de atenção.</p>
-        </div>
-        <svg className="absolute -right-24 bottom-24 opacity-40" width="520" height="160" viewBox="0 0 520 160" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => <path key={i} d={`M0 ${120 - i * 22} C 130 ${40 - i * 10}, 260 ${150 - i * 18}, 520 ${60 - i * 12}`} stroke={i === 0 ? "#2F5BFF" : "#24346A"} strokeWidth={i === 0 ? 3 : 1.5} fill="none" />)}
-        </svg>
-        <p className="text-xs text-studio-ink">Acesso restrito à equipe Bluemotion.</p>
-      </section>
-      <section className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <h1 className="text-2xl font-semibold">Entrar</h1>
-          <p className="mb-6 mt-1 text-sm text-ink-2">Use o e-mail cadastrado pelo administrador.</p>
-          {sp.erro && <p role="alert" className="mb-4 text-sm font-medium text-rec">{ERRORS[sp.erro] ?? "Não foi possível entrar."}</p>}
-          <LoginForm next={sp.next} msEnabled={msConfigured()} />
-          <p className="mt-6 text-xs text-ink-3">Esqueceu a senha? Peça ao administrador um link de redefinição.</p>
-        </div>
-      </section>
+    <div className="relative isolate min-h-dvh overflow-hidden">
+      {/* A sede vista do alto: quem entra no sistema chega pela porta da agência */}
+      <div aria-hidden className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url(/sede/sede-aerea.jpg)" }} />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(6_10_23/0.55)_0%,rgb(6_10_23/0.35)_45%,rgb(6_10_23/0.92)_72%,rgb(6_10_23/0.98)_100%)]" />
+      <div className="grid min-h-dvh lg:grid-cols-[1.25fr_1fr]">
+        <section className="relative hidden flex-col justify-between p-12 lg:flex">
+          <p className="font-display text-[24px] font-semibold tracking-[-0.03em] text-white">bluemotion<span className="text-motion-dark">.</span></p>
+          <div className="max-w-lg">
+            <p className="eyebrow text-studio-ink">Sede digital</p>
+            <p className="mt-3 font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] text-white">Marketing, audiovisual, eventos e mídia. Uma agência inteira, funcionando.</p>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-ink-2">Entre pela recepção, acompanhe os agentes de IA trabalhando e chegue a qualquer departamento em um clique.</p>
+          </div>
+          <p className="text-xs text-ink-3">Acesso restrito à equipe Bluemotion.</p>
+        </section>
+        <section className="flex items-center justify-center px-6 py-12">
+          <div className="glass-strong bm-enter w-full max-w-sm rounded-3xl p-8">
+            <p className="font-display text-[20px] font-semibold tracking-[-0.03em] text-white lg:hidden">bluemotion<span className="text-motion-dark">.</span></p>
+            <h1 className="mt-4 text-2xl font-semibold lg:mt-0">Entrar na sede</h1>
+            <p className="mb-6 mt-1.5 text-sm text-ink-2">Use o e-mail cadastrado pelo administrador.</p>
+            {sp.erro && <p role="alert" className="mb-4 text-sm font-medium text-rec">{ERRORS[sp.erro] ?? "Não foi possível entrar."}</p>}
+            <LoginForm next={sp.next} msEnabled={msConfigured()} />
+            <p className="mt-6 text-xs text-ink-3">Esqueceu a senha? Peça ao administrador um link de redefinição.</p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -59,3 +59,30 @@ export async function getCompanyState(tx: Tx, actor: Actor) {
 }
 
 export type CompanyState = Awaited<ReturnType<typeof getCompanyState>>;
+
+/**
+ * Presença dos agentes para o sistema inteiro (menu, faixa da sala no topo de cada tela): leitura leve, sem
+ * indicadores. Cada agente vem com a sala da sede onde trabalha e o estado gravado agora.
+ */
+export async function getAgentPresence(tx: Tx, actor: Actor) {
+  assertCan(actor, "company.view");
+  const [rows, lastDispatch, waiting] = await Promise.all([
+    tx.select({ key: agents.key, name: agents.name, title: agents.title, capability: agents.capability, state: agents.state, enabled: agents.enabled,
+      stateReason: agents.stateReason, taskId: agents.currentTaskId, taskNumber: agentTasks.number, taskTitle: agentTasks.title, dept: departments.slug, area: departments.area })
+      .from(agents).innerJoin(departments, eq(departments.id, agents.departmentId)).leftJoin(agentTasks, eq(agentTasks.id, agents.currentTaskId)),
+    getSetting<{ at: string } | null>(tx, LAST_DISPATCH_KEY, null),
+    tx.select({ n: sql<number>`count(*)::int` }).from(agentTasks).where(eq(agentTasks.status, "waiting_approval")),
+  ]);
+  const order = new Map(AGENTS.map((a, i) => [a.key, i]));
+  return {
+    at: new Date().toISOString(),
+    workerOk: lastDispatch?.at ? Date.now() - new Date(lastDispatch.at).getTime() < 3 * 60_000 : false,
+    waitingApproval: waiting[0]?.n ?? 0,
+    agents: rows.sort((x, y) => (order.get(x.key) ?? 99) - (order.get(y.key) ?? 99)).map((r) => ({
+      key: r.key, name: r.name, title: r.title, capability: r.capability, department: r.dept, area: r.area ?? "suporte",
+      state: r.enabled ? r.state : "paused", stateReason: r.stateReason,
+      currentTask: r.taskId && r.taskNumber ? { id: r.taskId, number: r.taskNumber, title: r.taskTitle } : null,
+    })),
+  };
+}
+export type AgentPresence = Awaited<ReturnType<typeof getAgentPresence>>;

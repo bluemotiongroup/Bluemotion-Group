@@ -70,7 +70,8 @@ export function carpetTexture(hex: string) {
 export function skyTexture() {
   return canvasTexture(16, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#BFD3EE"); g.addColorStop(0.55, "#E6EDF6"); g.addColorStop(1, "#F4F1EC");
+    // Hora azul: o céu da sede combina com o estúdio à noite do sistema
+    g.addColorStop(0, "#03050E"); g.addColorStop(0.5, "#0A1130"); g.addColorStop(0.85, "#1B1F4A"); g.addColorStop(1, "#2E2756");
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
 }
@@ -96,8 +97,9 @@ export type Mats = ReturnType<typeof createMaterials>;
 export function createMaterials() {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
   return {
-    ground: std({ color: "#E4E7EA", roughness: 1 }),
-    lawn: std({ color: "#9DB58A", roughness: 1 }),
+    ground: std({ color: "#1B2133", roughness: 1 }),
+    plaza: std({ color: "#7B8396", map: concreteTexture(), roughness: 0.9 }),
+    lawn: std({ color: "#4E6A4C", roughness: 1 }),
     concrete: std({ color: "#FFFFFF", map: concreteTexture(), roughness: 0.82 }),
     corridor: std({ color: "#ECEEF1", roughness: 0.55, metalness: 0.02 }),
     wood: std({ color: "#FFFFFF", map: woodTexture(), roughness: 0.62 }),

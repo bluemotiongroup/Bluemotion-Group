@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { abrir, login } from "./helpers";
 
 const EVID = "evidence/e2e";
 const shot = (page: Page, name: string) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage: true });
@@ -22,7 +22,7 @@ test("WhatsApp: webhook assinado, conversa na caixa de entrada, equipe assume e 
   expect(res.status()).toBe(200);
 
   await login(page);
-  await page.getByRole("link", { name: "WhatsApp" }).click();
+  await abrir(page, "Atendimento", "WhatsApp");
   await expect(page.getByRole("heading", { level: 1, name: "WhatsApp" })).toBeVisible();
   // Sem IA no ambiente de teste: a tela diz por que o atendimento automático está parado.
   await expect(page.getByText(/Atendimento automático parado:/)).toBeVisible();

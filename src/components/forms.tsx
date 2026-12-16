@@ -58,7 +58,7 @@ export function ReasonButton({ action, children, title, fieldLabel, required = t
   return (
     <>
       <Button type="button" variant={variant} onClick={() => { setError(null); ref.current?.showModal(); }}>{children}</Button>
-      <dialog ref={ref} className="m-auto w-[min(92vw,440px)] rounded-[var(--radius-panel)] border border-line bg-panel p-0 text-ink shadow-xl">
+      <dialog ref={ref} className="glass-strong m-auto w-[min(92vw,440px)] rounded-[var(--radius-panel)] p-0 text-ink shadow-2xl">
         <form method="dialog" className="space-y-4 p-5" onSubmit={(e) => {
           e.preventDefault();
           if (required && !text.trim()) { setError("Preencha este campo."); return; }
@@ -71,7 +71,7 @@ export function ReasonButton({ action, children, title, fieldLabel, required = t
           <label className="block">
             <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">{fieldLabel}{!required && " (opcional)"}</span>
             <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} autoFocus
-              className="min-h-24 w-full rounded-[var(--radius-control)] border border-line-strong px-3 py-2 text-sm focus:border-motion focus:outline-none focus:ring-2 focus:ring-motion/20" />
+              className="min-h-24 w-full rounded-[var(--radius-control)] border border-line-strong bg-sunken px-3 py-2 text-sm text-ink focus:border-motion-dark focus:outline-none focus:ring-2 focus:ring-motion/30" />
           </label>
           {error && <p role="alert" className="text-sm font-medium text-rec">{error}</p>}
           <div className="flex justify-end gap-2">
@@ -94,7 +94,7 @@ export function SelectAction({ value, options, action, label, className }: {
   useEffect(() => setCurrent(value), [value]);
   return (
     <span className="inline-flex flex-col">
-      <select aria-label={label} value={current} disabled={pending} className={className ?? "h-8 rounded-[var(--radius-control)] border border-line-strong bg-panel px-2 text-[13px] font-medium"}
+      <select aria-label={label} value={current} disabled={pending} className={className ?? "h-8 rounded-[var(--radius-control)] border border-line-strong bg-sunken px-2 text-[13px] font-medium text-ink"}
         onChange={(e) => {
           const prev = current, next = e.target.value;
           setCurrent(next); setError(null);

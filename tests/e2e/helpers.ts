@@ -9,3 +9,14 @@ export async function login(page: Page, email = ADMIN.email, password = ADMIN.pa
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/(Bom dia|Boa tarde|Boa noite)/);
 }
+
+/**
+ * Navega como na agência: entra na sala (departamento) pelo trilho de departamentos e, se pedido, abre um módulo dela.
+ * A página da sala tem como título o nome do departamento.
+ */
+export async function abrir(page: Page, departamento: string, modulo?: string) {
+  const rail = page.getByRole("navigation", { name: "Departamentos da agência" });
+  await rail.getByRole("link", { name: departamento, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: departamento })).toBeVisible();
+  if (modulo) await rail.getByRole("link", { name: modulo, exact: true }).click();
+}

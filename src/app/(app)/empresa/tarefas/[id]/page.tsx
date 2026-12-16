@@ -26,7 +26,7 @@ export default async function AgentTaskPage({ params }: { params: Promise<{ id: 
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm text-ink-3"><Link href="/empresa" className="hover:text-ink">Empresa</Link> / Tarefa #{t.number}</p>
+          <p className="text-sm text-ink-3"><Link href="/empresa" className="hover:text-ink">Agentes de IA</Link> / Tarefa #{t.number}</p>
           <h1 className="mt-1 text-[26px] font-semibold leading-tight">{t.title}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-2"><Badge tone={st.tone}>{st.label}</Badge><span className="text-sm text-ink-2">com <Link className="font-medium hover:underline" href={`/empresa/agentes/${d.agentKey}`}>{d.agentName}</Link> ({d.agentTitle})</span></p>
         </div>

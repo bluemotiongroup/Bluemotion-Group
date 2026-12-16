@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { BUILDING, ZONES, ZONE_BY_KEY, collide, computeDesks, computeWalls, type ZoneKey } from "@/lib/hq-layout";
 import type { HeadquartersState } from "@/server/hq/state";
-import { createMaterials, disposeTree, skyTexture } from "./common";
+import { createMaterials, disposeTree, skyTexture, textSprite } from "./common";
 import { buildArchitecture } from "./architecture";
 import { LivePanel } from "./panels";
 import { AgentsLayer } from "./agents";
@@ -18,12 +18,18 @@ export type SedeApi = {
   skipIntro(): void;
   dispose(): void;
 };
-type Callbacks = { onSelectAgent(key: string | null): void; onZone(key: ZoneKey | null): void; onReady(): void; onMode(m: Mode): void; onIntroEnd(): void };
+type Callbacks = {
+  onSelectAgent(key: string | null): void; onZone(key: ZoneKey | null): void; onReady(): void; onMode(m: Mode): void; onIntroEnd(): void;
+  /** Entrar na área de uma sala (porta clicada, duplo clique no piso ou tecla E diante da porta). */
+  onEnter(key: ZoneKey): void;
+  /** Caminhando: a porta mais próxima (até ~2 m), para mostrar "E para entrar". */
+  onNearDoor(key: ZoneKey | null): void;
+};
 
 const HOME = { pos: new THREE.Vector3(-6, 71, 78), target: new THREE.Vector3(-6, 0, 0) };
 const EYE = 1.65;
 
-export function buildSede(container: HTMLDivElement, initial: HeadquartersState, cb: Callbacks, opts: { intro: boolean }): SedeApi {
+export function buildSede(container: HTMLDivElement, initial: HeadquartersState, cb: Callbacks, opts: { intro: boolean; doorLabels: Partial<Record<ZoneKey, string>> }): SedeApi {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -38,14 +44,15 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
 
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog("#E8EEF5", 120, 260);
+  scene.fog = new THREE.Fog("#0B1230", 110, 250);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.62;
 
-  scene.add(new THREE.HemisphereLight("#E3ECF7", "#9C8B76", 0.7));
-  const sun = new THREE.DirectionalLight("#FFF1DE", 2.4);
+  // Luz de fim de tarde: céu frio, luz interna quente, telas brilhando
+  scene.add(new THREE.HemisphereLight("#B7C6F0", "#3B3550", 0.95));
+  const sun = new THREE.DirectionalLight("#FFE4C4", 1.9);
   sun.position.set(-34, 58, 42);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
@@ -81,6 +88,20 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   drawPanels(initial);
   void document.fonts?.ready.then(() => drawPanels(state));
 
+  // Portas: placas clicáveis na entrada de cada sala que leva a uma área do sistema
+  const doors: THREE.Sprite[] = [];
+  for (const z of ZONES) {
+    const label = opts.doorLabels[z.key];
+    if (!label) continue;
+    const sign = textSprite(`${label}  ›`, { height: 0.34, bg: "rgba(10,16,36,0.88)", color: "#FFFFFF", weight: 600 });
+    const into = { x: z.door.inside.x - z.door.x, z: z.door.inside.z - z.door.z };
+    const l = Math.hypot(into.x, into.z) || 1;
+    sign.position.set(z.door.x - (into.x / l) * 0.35, 2.75, z.door.z - (into.z / l) * 0.35);
+    sign.userData.doorZone = z.key;
+    sign.renderOrder = 5;
+    scene.add(sign); doors.push(sign);
+  }
+
   // Agentes
   const agents = new AgentsLayer(initial, desks);
   scene.add(agents.group);
@@ -97,6 +118,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   controls.update();
 
   let mode: Mode = "overview";
+  let capturing = false; // gerando imagem fixa de uma sala (ver capture)
   let fly: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; start: number; dur: number; done?: () => void } | null = null;
   const flyTo = (to: THREE.Vector3, target: THREE.Vector3, dur = 1100, done?: () => void) => { fly = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: target, start: performance.now(), dur, done }; };
 
@@ -155,6 +177,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const t = ev.target as HTMLElement | null;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     const k = ev.key.toLowerCase();
+    if (k === "e" && ev.type === "keydown" && nearDoor) { ev.preventDefault(); cb.onEnter(nearDoor); return; }
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k)) {
       if (ev.type === "keydown") keys.add(k); else keys.delete(k);
       ev.preventDefault();
@@ -171,6 +194,9 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const r = renderer.domElement.getBoundingClientRect();
     pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
+    const visibleDoors = doors.filter((d) => d.visible);
+    const dh = visibleDoors.length ? raycaster.intersectObjects(visibleDoors, false)[0] : undefined;
+    if (dh) return { door: dh.object.userData.doorZone as ZoneKey };
     const a = raycaster.intersectObjects(agents.pickables, false)[0];
     if (a) return { agent: a.object.userData.agentKey as string };
     const p = raycaster.intersectObjects([...panels.values()].map((x) => x.mesh), false)[0];
@@ -189,7 +215,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const h = hit(ev);
     const hk = h.agent ?? null;
     if (hk !== agents.hovered) agents.hovered = hk;
-    renderer.domElement.style.cursor = h.agent || h.panel || h.zone ? "pointer" : mode === "walk" ? "grab" : "default";
+    renderer.domElement.style.cursor = h.door || h.agent || h.panel || h.zone ? "pointer" : mode === "walk" ? "grab" : "default";
   };
   const onUp = (ev: PointerEvent) => {
     if (!down) return;
@@ -197,6 +223,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     down = null;
     if (moved > 6) return;
     const h = hit(ev);
+    if (h.door) { cb.onEnter(h.door); return; }
     if (h.agent) { agents.selected = h.agent; cb.onSelectAgent(h.agent); return; }
     if (h.panel) { cb.onZone(h.panel); if (mode === "overview") focusZone(h.panel); return; }
     if (h.zone) { cb.onZone(h.zone); if (mode === "overview") focusZone(h.zone); }
@@ -205,6 +232,9 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   renderer.domElement.addEventListener("pointerdown", onDown);
   renderer.domElement.addEventListener("pointermove", onMove);
   renderer.domElement.addEventListener("pointerup", onUp);
+  const onDbl = (ev: MouseEvent) => { const h = hit(ev as PointerEvent); if (h.zone && opts.doorLabels[h.zone]) cb.onEnter(h.zone); };
+  renderer.domElement.addEventListener("dblclick", onDbl);
+  let nearDoor: ZoneKey | null = null;
 
   const resize = new ResizeObserver(() => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -219,7 +249,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   const look = new THREE.Vector3();
   const loop = () => {
     frame = requestAnimationFrame(loop);
-    if (document.hidden) return; // aba escondida: não gasta GPU
+    if (document.hidden || capturing) return; // aba escondida (ou gerando imagem fixa): não desenha
     timer.update();
     const dt = Math.min(0.05, timer.getDelta());
     const t = timer.getElapsed();
@@ -257,6 +287,14 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     arch.rackLeds.forEach((l, i) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = workerOk ? 0.8 + Math.sin(t * 5 + i * 1.7) * 0.5 : 0.08; });
     agents.showAllLabels = mode === "overview" && camera.position.y < 30;
     agents.walkMode = mode === "walk";
+    // Placas das portas: na altura de quem caminha e nas vistas de sala (do alto, os nomes das salas já orientam).
+    const showDoors = mode === "walk" || camera.position.y < 34;
+    for (const d of doors) d.visible = showDoors && !introActive;
+    if (mode === "walk") {
+      let best: ZoneKey | null = null, bd = 2.4;
+      for (const d of doors) { const dist = Math.hypot(d.position.x - camera.position.x, d.position.z - camera.position.z); if (dist < bd) { bd = dist; best = d.userData.doorZone; } }
+      if (best !== nearDoor) { nearDoor = best; cb.onNearDoor(best); }
+    } else if (nearDoor) { nearDoor = null; cb.onNearDoor(null); }
     agents.arcs.visible = mode !== "walk"; // linhas no ar só na visão de cima; caminhando, as idas e vindas mostram as mensagens
     plannedTags.forEach((t, i) => t.scale.copy(plannedBase[i]).multiplyScalar(mode === "walk" ? 0.45 : 1));
     agents.tick(t, dt, camera);
@@ -269,7 +307,36 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   const skipIntro = () => { if (!introActive) return; fly = null; camera.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update(); endIntro(); };
 
   // Ganchos para os testes de navegador (mesmos do escritório 3D anterior).
+  /**
+   * Imagem fixa de uma sala (ou da sede vista do alto) para as páginas dos departamentos e o login.
+   * Sem agentes, linhas, placas e números: a imagem mostra só a arquitetura, nunca um estado congelado.
+   */
+  const capture = (target: ZoneKey | "aerea", w: number, h: number) => {
+    capturing = true;
+    agents.group.visible = false; agents.arcs.visible = false;
+    for (const d of doors) d.visible = false;
+    for (const [, l] of arch.labels) l.visible = false;
+    for (const [, lp] of panels) lp.blank();
+    mats.pendant.visible = mats.cord.visible = target !== "aerea";
+    mats.wallSolid.transparent = false; mats.wallSolid.opacity = 1;
+    arch.rackLeds.forEach((l) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5; });
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    if (target === "aerea") {
+      camera.fov = 34; camera.position.set(-38, 44, 74); camera.lookAt(-2, 0, -2);
+    } else {
+      const z = ZONE_BY_KEY.get(target)!;
+      const cx = (z.x0 + z.x1) / 2, cz = (z.z0 + z.z1) / 2, rw = z.x1 - z.x0, rd = z.z1 - z.z0;
+      if (target === "estudio") mats.wallSolid.transparent = true, mats.wallSolid.opacity = 0.0;
+      camera.fov = 40; camera.position.set(cx - rw * 0.12, rd * 0.62 + 3, z.z1 + rd * 0.42); camera.lookAt(cx + rw * 0.04, 0.3, cz - rd * 0.06);
+    }
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL("image/jpeg", 0.86);
+  };
+
   (window as unknown as { __bmOffice?: unknown }).__bmOffice = {
+    capture,
     screenPositionOf(key: string) {
       const p = agents.positionOf(key); if (!p) return null;
       const v = p.project(camera); const r = renderer.domElement.getBoundingClientRect();
@@ -298,6 +365,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointermove", onMove);
       renderer.domElement.removeEventListener("pointerup", onUp);
+      renderer.domElement.removeEventListener("dblclick", onDbl);
       controls.dispose();
       agents.dispose();
       disposeTree(scene);

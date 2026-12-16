@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { abrir, login } from "./helpers";
 
 const EVID = "evidence/e2e";
 const shot = (page: Page, name: string) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage: true });
@@ -18,7 +18,7 @@ test("Operação comercial: importar prospecção, ver resultados por etapa, met
   const tag = Date.now().toString().slice(-5);
   await login(page);
 
-  await page.getByRole("link", { name: "Resultados comerciais" }).click();
+  await abrir(page, "Comercial", "Resultados e metas");
   await expect(page.getByRole("heading", { level: 1, name: "Resultados comerciais" })).toBeVisible();
   await expect(page.getByText("Do esforço ao dinheiro")).toBeVisible();
   await expect(page.getByText("6 · Dinheiro recebido")).toBeVisible();
@@ -32,7 +32,7 @@ test("Operação comercial: importar prospecção, ver resultados por etapa, met
   await shot(page, "operacao-01-resultados");
 
   await page.goto("/comercial");
-  await page.getByRole("link", { name: "Importar leads" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Importar leads" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Importar prospecção" })).toBeVisible();
   await page.getByLabel("Planilha de prospecção").setInputFiles({ name: "prospeccao.csv", mimeType: "text/csv", buffer: planilha(tag) });
   await expect(page.getByText(`Supermercado Teste ${tag}`, { exact: true })).toBeVisible();

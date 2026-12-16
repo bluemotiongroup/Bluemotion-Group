@@ -129,6 +129,18 @@ export class LivePanel {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     this.mesh.userData.panelZone = zone;
   }
+  /** Tela neutra da marca (usada nas imagens fixas das salas, que não podem congelar números de um momento). */
+  blank() {
+    const ctx = this.canvas.getContext("2d")!, W = this.canvas.width, H = this.canvas.height;
+    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0B1430"); g.addColorStop(1, STUDIO);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = this.accent; ctx.fillRect(0, 0, W, Math.max(4, H * 0.01));
+    const size = Math.min(W * 0.075, H * 0.2);
+    ctx.font = `700 ${size}px ${DISPLAY}`; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("bluemotion", W / 2, H / 2);
+    ctx.fillStyle = BRAND; ctx.beginPath(); ctx.arc(W / 2 + ctx.measureText("bluemotion").width / 2 + size * 0.2, H / 2 + size * 0.28, size * 0.11, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = "left"; this.texture.needsUpdate = true;
+  }
   draw(p: Panel, at: string) {
     drawPanel(this.canvas.getContext("2d")!, this.canvas.width, this.canvas.height, p, this.accent, at, { wordmark: this.wordmark });
     this.texture.needsUpdate = true;

@@ -18,7 +18,8 @@ test("Processo 1: lead → cliente → oportunidade → proposta → aprovação
   page.on("dialog", (d) => d.accept()); // confirmações nativas (ex.: "Cliente aceitou")
 
   await test.step("1. Entrar e ver a visão geral vazia, sem números inventados", async () => {
-    await login(page);
+    await login(page); // entra pela sede (página inicial)
+    await page.goto("/diretoria");
     await expect(page.getByText("Ainda não há dados de operação")).toBeVisible();
     await shot(page, "01-visao-geral-vazia");
   });
@@ -170,7 +171,7 @@ test("Processo 1: lead → cliente → oportunidade → proposta → aprovação
   });
 
   await test.step("10. Acompanhar a execução: painel, automação e notificação", async () => {
-    await page.goto("/");
+    await page.goto("/diretoria");
     await expect(page.getByText("Reservar equipamentos de captação")).toBeVisible(); // "Precisa de você agora"
     await shot(page, "06-visao-geral-com-dados");
     await page.goto("/automacoes");

@@ -2,7 +2,24 @@
 
 Pedido do proprietário em 16/12/2026: transformar o sistema numa sede 3D navegável, ligada aos dados reais, em que cada agente tem presença física e a imagem mostra o estado verdadeiro de cada execução. Regra principal: **nada se mexe sem um fato gravado no sistema**.
 
-Endereço: **/sede** (menu "Sede digital"). O antigo `/empresa/escritorio` redireciona para cá.
+Endereço: **/** (a página inicial do sistema desde a 0.14.0). `/sede` e `/empresa/escritorio` levam para cá. Desde a 0.14.0 a sede é a interface de navegação do sistema inteiro: ver "Navegação da agência" abaixo e `docs/DESIGN_SYSTEM.md`.
+
+## 0. Navegação da agência (0.14.0)
+| Departamento (sala) | Módulos |
+|---|---|
+| Recepção | Sede (3D), Notificações |
+| Diretoria | Painel executivo, Jarvis, Aprovações |
+| Comercial | Funil, Clientes, Propostas, Resultados e metas, Importar leads, Serviços e preços, Etapas do funil |
+| Atendimento | WhatsApp, Configurar WhatsApp |
+| Marketing | página da sala com projetos, oportunidades e serviços de marketing; a construir: calendário editorial, campanhas, métricas |
+| Criação e design | página da sala; a construir: demandas criativas, banco de arquivos |
+| Estúdio audiovisual | página da sala com projetos, oportunidades e serviços audiovisuais; a construir: agenda de gravações, edições, banco de conteúdos, equipamentos |
+| Eventos e Mídia LED | Mídia LED, Regras da mídia; projetos e oportunidades de eventos e mídia; a construir: gestão de eventos, equipamentos |
+| Financeiro | Visão financeira, Rentabilidade por projeto, Despesas, Sócios, Conferência, Importar planilha; a construir: fluxo de caixa |
+| Operações | Projetos, Tarefas, Importar projetos |
+| Tecnologia e IA | Agentes de IA, Autonomia, Automações, Integrações, Custos de IA, Memória do Jarvis, Sistema, Pessoas e acessos, Perfis, Auditoria, Configurações |
+
+A sala de reuniões leva a Propostas e a convivência ao mural da equipe (Agentes de IA).
 
 ## 1. O que está pronto (fase 1, versão 0.13.0)
 

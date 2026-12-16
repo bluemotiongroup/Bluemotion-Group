@@ -2,6 +2,25 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.14.0] — 2026-12-16 — A agência é o sistema
+### Adicionado
+- **Arquitetura de navegação da agência** (`src/lib/agency.ts`): 11 departamentos, cada um numa sala da sede, com os módulos existentes distribuídos entre eles (nenhum de fora). O menu, o caminho "Sede › Departamento › Módulo", a faixa da sala, as páginas dos departamentos e as portas da sede saem desse mapa único.
+- **Sede como página inicial**: entrar no sistema é entrar pela recepção. Portas com placa, painéis, computadores e pisos são clicáveis; "Entrar em <sala>" leva à área real; caminhando, chegar a uma porta e apertar E entra nela. `?sala=` abre a sede focada numa sala e `&caminhar=1` entra caminhando.
+- **Páginas das salas** (`/departamentos/[chave]`): imagem da própria sala renderizada da sede, números reais do painel dela, estações de trabalho, equipe de IA com estado ao vivo, atividade recente e o que ainda está "a construir". Marketing, Criação, Estúdio e Eventos mostram projetos, oportunidades e serviços reais da linha de negócio.
+- **Shell novo**: trilho de departamentos com agentes trabalhando e precisando de atenção, barra com "Ir para…" (Ctrl/⌘ + K), faixa da sala com os agentes daquela sala em todas as telas e "Ver a sala em 3D". Presença dos agentes numa consulta leve (`/api/sede/agentes`).
+- **Design system Bluemotion Studio** (`docs/DESIGN_SYSTEM.md`): tema escuro de estúdio aplicado às 62 telas por tokens e componentes, cor por departamento, vidro, tipografia Sora/Manrope, indicadores, carregamento com brilho e transições.
+- **Login como entrada da sede**, com a sede vista do alto.
+- **Palco na sala de Eventos** (treliça, moving heads, line arrays) com o painel da sala como telão; sede em luz de fim de tarde.
+- Ficha do agente com "Atribuir tarefa" (permissão `company.assign`).
+### Alterado
+- O painel executivo (antiga "Visão geral") está em `/diretoria`. `/sede` e `/empresa/escritorio` levam à página inicial. A tela Empresa passou a se chamar **Agentes de IA** (Tecnologia e IA).
+- Quem não tem acesso à visão da empresa entra direto no primeiro módulo que pode usar.
+### Removido
+- Menu lateral antigo (`Sidebar.tsx`, `nav.ts`), substituído pelo trilho de departamentos.
+### Testes
+- `tests/unit/agencia.test.ts`: toda estação abre uma tela que existe, nenhuma rota em dois departamentos, toda tela tem departamento, portas da sede com destino real. 152 testes no total.
+- Os 9 cenários no navegador passaram a navegar como na agência (sala → módulo) e o da Empresa percorre sede → sala de Eventos → "Ver em 3D".
+
 ## [0.13.0] — 2026-12-16 — Sede Digital
 ### Adicionado
 - **Sede Digital** (`/sede`, menu "Sede digital"): a Bluemotion numa sede 3D navegável com 13 ambientes (recepção, diretoria/centro de comando, comercial, atendimento, marketing, criação, estúdio audiovisual, eventos e mídia LED, financeiro, tecnologia e IA, sala de reuniões, convivência e operações). Plano e dependências em `docs/SEDE_DIGITAL.md`.

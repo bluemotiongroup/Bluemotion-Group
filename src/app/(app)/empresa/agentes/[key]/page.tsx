@@ -15,6 +15,7 @@ import { Badge, KeyValues, Notice, Panel, Stat } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import { AGENT_STATE, CAPABILITY, MESSAGE_KIND, TASK_STATUS, pct, usd } from "../../labels";
 import { AgentConfig } from "../../AgentConfig";
+import { AssignForm } from "../../AssignForm";
 
 export const metadata = { title: "Agente" };
 export const dynamic = "force-dynamic";
@@ -49,13 +50,20 @@ export default async function AgentPage({ params }: { params: Promise<{ key: str
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-ink-3"><Link href="/empresa" className="hover:text-ink">Empresa</Link> / {dept?.name}</p>
+        <p className="text-sm text-ink-3"><Link href="/empresa" className="hover:text-ink">Agentes de IA</Link> / {dept?.name}</p>
         <h1 className="mt-1 text-[26px] font-semibold leading-tight">{a.name}</h1>
         <p className="text-sm text-ink-2">{a.title}</p>
         <p className="mt-2 flex flex-wrap gap-1.5"><Badge tone={CAPABILITY[a.capability].tone}>{CAPABILITY[a.capability].label}</Badge>{a.capability !== "planned" && <Badge tone={st.tone}>{st.label}</Badge>}</p>
       </div>
       {a.capability === "planned" && <Notice tone="pending">Vaga planejada: este cargo ainda não tem ferramentas e não recebe tarefas. Depende de: {a.dependsOn}.</Notice>}
       {a.stateReason && a.capability !== "planned" && <Notice tone={a.state === "paused" || a.state === "error" ? "rec" : "pending"}>{a.stateReason}</Notice>}
+      {a.capability !== "planned" && a.enabled && can(actor, "company.assign") && (
+        <div id="atribuir" className="scroll-mt-24">
+          <Panel title={`Atribuir tarefa a ${a.name}`}>
+            <AssignForm agents={[{ key: a.key, label: `${a.name} — ${a.title}`, group: dept?.name ?? a.department, limited: a.capability === "limited" }]} defaultAgent={a.key} />
+          </Panel>
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
         <Panel title="Cargo">

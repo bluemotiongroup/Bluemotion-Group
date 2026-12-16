@@ -1,13 +1,7 @@
-import { requirePage } from "@/server/web/session";
-import { getDb } from "@/server/db/client";
-import { getHeadquartersState } from "@/server/hq/state";
-import { SedeView } from "./SedeView";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Sede digital" };
-export const dynamic = "force-dynamic";
-
-export default async function SedePage() {
-  const actor = await requirePage("company.view");
-  const state = await getHeadquartersState(getDb(), actor);
-  return <SedeView initial={JSON.parse(JSON.stringify(state))} />;
+/** A sede virou a página inicial do sistema. */
+export default async function SedePage({ searchParams }: { searchParams: Promise<{ sala?: string }> }) {
+  const sp = await searchParams;
+  redirect(sp.sala ? `/?sala=${encodeURIComponent(sp.sala)}` : "/");
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { abrir, login } from "./helpers";
 
 const EVID = "evidence/e2e";
 const shot = (page: Page, name: string) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage: true });
@@ -7,7 +7,7 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `${EVID}/${na
 test("Mídia LED: cadastrar tela com preço, página pública, player com 'Anuncie aqui' e regras", async ({ page, browser }) => {
   const nome = `Entrada principal ${Date.now().toString().slice(-4)}`;
   await login(page);
-  await page.getByRole("link", { name: "Mídia LED" }).click();
+  await abrir(page, "Eventos e Mídia LED", "Mídia LED");
   await expect(page.getByRole("heading", { level: 1, name: "Mídia LED" })).toBeVisible();
   // Ambiente de teste sem Asaas nem IA: a tela diz por que as vendas estão fechadas.
   await expect(page.getByText(/Vendas fechadas:/)).toBeVisible();

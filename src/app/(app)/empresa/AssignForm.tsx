@@ -6,14 +6,14 @@ import { assignTaskAction } from "./actions";
 export type AssignableAgent = { key: string; label: string; group: string; limited: boolean };
 
 /** Atribui uma tarefa a um agente. A execução acontece no worker, em segundo plano. */
-export function AssignForm({ agents }: { agents: AssignableAgent[] }) {
+export function AssignForm({ agents, defaultAgent = "jarvis" }: { agents: AssignableAgent[]; defaultAgent?: string }) {
   const groups = [...new Set(agents.map((a) => a.group))];
   return (
     <ActionForm action={assignTaskAction} submitLabel="Colocar na fila" pendingLabel="Enviando…" resetOnSuccess>
       {(e) => (
         <>
           <Field label="Responsável" error={e.agentKey} hint="Vagas planejadas não aparecem: ainda não têm ferramentas.">
-            <Select name="agentKey" defaultValue="jarvis" required>
+            <Select name="agentKey" defaultValue={defaultAgent} required>
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
                   {agents.filter((a) => a.group === g).map((a) => <option key={a.key} value={a.key}>{a.label}{a.limited ? " (limitado)" : ""}</option>)}

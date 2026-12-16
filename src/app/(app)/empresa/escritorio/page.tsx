@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** O escritório 3D virou a Sede Digital (mesmos agentes e estados, com as salas e os painéis da empresa). */
+/** O escritório 3D virou a sede, que é a página inicial do sistema. */
 export default function OfficePage() {
-  redirect("/sede");
+  redirect("/");
 }

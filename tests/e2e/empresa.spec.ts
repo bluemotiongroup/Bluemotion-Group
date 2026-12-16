@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { login } from "./helpers";
+import { abrir, login } from "./helpers";
 
 const EVID = "evidence/e2e";
 const shot = (page: Page, name: string, fullPage = true) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage });
@@ -8,8 +8,13 @@ const DB = process.env.E2E_DATABASE_URL ?? "postgres://postgres:devpass@localhos
 
 test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do agente, matriz de autonomia e sede digital 3D", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "Empresa", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Empresa" })).toBeVisible();
+  // A página inicial é a sede: na primeira visita da sessão há a abertura, que pode ser pulada
+  const skipFirst = page.getByRole("button", { name: "Pular abertura" });
+  await expect(skipFirst).toBeVisible();
+  await shot(page, "empresa-00-sede-abertura", false);
+  await skipFirst.click({ timeout: 3000 }).catch(() => undefined);
+  await abrir(page, "Tecnologia e IA", "Agentes de IA");
+  await expect(page.getByRole("heading", { level: 1, name: "Agentes de IA" })).toBeVisible();
   // Sem chave de IA no ambiente de teste: a tela diz isso, sem fingir execução.
   await expect(page.getByText("A IA não está configurada neste servidor")).toBeVisible();
   await expect(page.locator("[data-agent]")).toHaveCount(23);
@@ -64,18 +69,14 @@ test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do a
   await pool.query(`insert into agent_messages (task_id, kind, from_agent_key, to_agent_key, body) values ($1, 'delegation', 'jarvis', 'comercial', 'Levantar oportunidades para o plano de crescimento')`, [taskId]);
   await pool.end();
 
-  await page.getByRole("link", { name: "Sede digital" }).click();
-  await expect(page).toHaveURL(/\/sede$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Sede digital" })).toBeAttached();
+  await page.getByRole("link", { name: "Bluemotion: voltar à sede" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/(Bom dia|Boa tarde|Boa noite)/);
   const canvas = page.getByTestId("office-canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
   await expect(canvas).toHaveAttribute("data-agents", "23");
-  // Abertura na primeira visita da sessão, com opção de pular
-  const skip = page.getByRole("button", { name: "Pular abertura" });
-  await expect(skip).toBeVisible();
-  await shot(page, "empresa-05a-sede-abertura", false);
-  await skip.click({ timeout: 3000 }).catch(() => undefined); // com WebGL por software a abertura pode terminar antes do clique
-  await expect(skip).toBeHidden();
+  await expect(page.getByRole("button", { name: "Pular abertura" })).toHaveCount(0); // a abertura só aparece uma vez por sessão
+  await page.getByRole("button", { name: "Resumo da sede" }).click();
   await expect(page.getByTestId("office-panel")).toContainText("Sede da Bluemotion");
   await expect(page.getByTestId("office-panel")).toContainText("Integrações que faltam"); // sem chave de IA no teste
   await expect.poll(async () => (await page.evaluate(() => (window as any).__bmOffice.stateOf("jarvis")))).toBe("working");
@@ -92,11 +93,12 @@ test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do a
   await page.getByRole("button", { name: "Diretoria", exact: true }).first().click();
   const panel = page.getByTestId("office-panel");
   await expect(panel).toContainText("Diretoria");
+  await expect(panel.getByRole("button", { name: "Entrar em Diretoria" })).toBeVisible();
   await page.waitForTimeout(1500);
   await shot(page, "empresa-05b-sede-diretoria", false);
 
   // Clique no personagem do agente de Eventos, na posição real dele na tela
-  await page.getByRole("button", { name: /^Eventos e Mídia LED/ }).click(); // foca a sala
+  await page.getByRole("navigation", { name: "Salas da sede" }).getByRole("button", { name: /^Eventos e Mídia LED/ }).click(); // foca a sala
   await page.waitForTimeout(1500);
   const pos = await page.evaluate(() => (window as any).__bmOffice.screenPositionOf("eventos"));
   await page.mouse.click(pos.x, pos.y);
@@ -114,9 +116,23 @@ test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do a
   await page.keyboard.press("Escape");
   await expect.poll(async () => page.evaluate(() => (window as any).__bmOffice.mode())).toBe("overview");
 
-  // O endereço antigo do escritório 3D leva à sede
+  // Entrar numa sala pela sede leva à página do departamento, com a equipe de IA daquela sala
+  await page.getByRole("navigation", { name: "Salas da sede" }).getByRole("button", { name: /^Eventos e Mídia LED/ }).click();
+  await panel.getByRole("button", { name: "Entrar em Eventos e Mídia LED" }).click();
+  await expect(page).toHaveURL(/\/departamentos\/eventos$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Eventos e Mídia LED" })).toBeVisible();
+  await expect(page.getByText("Agente de Eventos").first()).toBeVisible();
+  await expect(page.getByText("A construir nesta sala")).toBeVisible();
+  await shot(page, "empresa-07-sala-eventos", false);
+  // "Ver a sala em 3D" volta para a sede com a sala em foco
+  await page.getByRole("link", { name: "Ver a sala em 3D" }).click();
+  await expect(page).toHaveURL(/\/\?sala=eventos$/);
+  await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
+  await expect(panel).toContainText("Eventos e Mídia LED");
+
+  // Os endereços antigos (escritório 3D e /sede) levam à sede
   await page.goto("/empresa/escritorio");
-  await expect(page).toHaveURL(/\/sede$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
 
   // A lista lateral (alternativa em texto) seleciona também vagas planejadas

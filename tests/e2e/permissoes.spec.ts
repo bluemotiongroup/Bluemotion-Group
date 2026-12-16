@@ -31,15 +31,18 @@ test("Permissões: colaborador criado pelo admin define a senha e só vê o que 
   await expect(p2.getByText(/inválido ou expirado/)).toBeVisible();
 
   await login(p2, email, "Colab-Teste-2026");
-  const nav = p2.getByRole("navigation", { name: "Navegação principal" });
-  await expect(nav.getByRole("link", { name: "Tarefas" })).toBeVisible();
-  for (const hidden of ["Comercial", "Clientes", "Propostas", "Automações"]) await expect(nav.getByRole("link", { name: hidden })).toHaveCount(0);
+  const nav = p2.getByRole("navigation", { name: "Departamentos da agência" });
+  await expect(nav.getByRole("link", { name: "Operações", exact: true })).toBeVisible();
+  for (const hidden of ["Comercial", "Clientes", "Propostas", "Automações", "Financeiro"]) await expect(nav.getByRole("link", { name: hidden })).toHaveCount(0);
+  await nav.getByRole("link", { name: "Operações", exact: true }).click();
+  await expect(nav.getByRole("link", { name: "Tarefas", exact: true })).toBeVisible();
   for (const url of ["/propostas", "/comercial", "/configuracoes/usuarios", "/configuracoes/auditoria", "/clientes"]) {
     await p2.goto(url);
     await expect(p2.getByText("Você não tem acesso a esta área")).toBeVisible();
   }
-  // Sem valores financeiros no painel
+  // Sem a visão da empresa, a página inicial leva ao primeiro módulo permitido (painel executivo), sem valores financeiros
   await p2.goto("/");
+  await expect(p2).toHaveURL(/\/diretoria$/);
   await expect(p2.getByText("Contratado")).toHaveCount(0);
   await p2.screenshot({ path: "evidence/e2e/10-colaborador-sem-acesso.png", fullPage: true });
   await ctx.close();

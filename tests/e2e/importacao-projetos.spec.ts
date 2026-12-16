@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { login } from "./helpers";
+import { abrir, login } from "./helpers";
 
 const EVID = "evidence/e2e";
 const shot = (page: Page, name: string) => page.screenshot({ path: `${EVID}/${name}.png`, fullPage: true });
@@ -36,11 +36,12 @@ test("importar projetos de uma planilha Excel: conferência, correção, importa
   await login(page);
 
   // Seção própria no menu e atalho na tela de Projetos.
-  await page.getByRole("link", { name: "Projetos", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Importar planilha" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Importar projetos" }).click();
-  await expect(page.getByRole("heading", { name: "Importar projetos" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Importar projetos" })).toHaveAttribute("aria-current", "page");
+  await abrir(page, "Operações", "Projetos");
+  await expect(page.getByRole("main").getByRole("link", { name: "Importar planilha" })).toBeVisible();
+  const rail = page.getByRole("navigation", { name: "Departamentos da agência" });
+  await rail.getByRole("link", { name: "Importar projetos", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Importar projetos" })).toBeVisible();
+  await expect(rail.getByRole("link", { name: "Importar projetos", exact: true })).toHaveAttribute("aria-current", "page");
   await shot(page, "importacao-01-envio");
 
   // Envio pelo seletor de arquivos → tela de conferência (nada importado ainda).
