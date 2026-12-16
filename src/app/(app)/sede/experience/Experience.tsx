@@ -70,7 +70,7 @@ export function Experience({ api, state, shell, allowed, mode, onExplore, onExit
     (window as unknown as { __bmExperience?: unknown }).__bmExperience = {
       state: () => api.cinema.state(), audio: () => ({ running: s.running, muted: s.isMuted, level: s.level() }), tourLength: tour.length,
       seekChapter: (i: number) => { const c = api.cinema.chapters()[i]; if (c) api.cinema.seek(c.t); },
-      seekTime: (t: number) => api.cinema.seek(t),
+      seekTime: (t: number, keepMotion?: boolean) => api.cinema.seek(t, keepMotion),
       pause: () => api.cinema.pause(), play: () => api.cinema.play(), dives: () => api.cinema.dives(), chapters: () => api.cinema.chapters(),
     };
     return () => {

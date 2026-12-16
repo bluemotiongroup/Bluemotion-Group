@@ -29,7 +29,8 @@ export type CinemaApi = {
   stop(): void;
   play(): void;
   pause(): void;
-  seek(t: number): void;
+  /** Vai para o instante t do filme. keepMotion mantém a inclinação nas curvas (gravação quadro a quadro). */
+  seek(t: number, keepMotion?: boolean): void;
   state(): CinemaState | null;
   chapters(): { scene: number; t: number }[];
   dives(): { t0: number; t1: number; label: string; scene: number }[];
@@ -106,7 +107,8 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     lp.mesh.rotation.y = z.panel.rotY;
     scene.add(lp.mesh); panels.set(z.key, lp);
   }
-  const drawPanels = (s: HeadquartersState) => { for (const [k, lp] of panels) lp.draw(s.panels[k], s.at); };
+  let branded = false; // gravação institucional: painéis com a tela da marca, sem números de um momento
+  const drawPanels = (s: HeadquartersState) => { if (branded) return; for (const [k, lp] of panels) lp.draw(s.panels[k], s.at); };
   // As fontes da marca podem chegar depois do primeiro desenho: redesenha quando estiverem prontas.
   drawPanels(initial);
   void document.fonts?.ready.then(() => drawPanels(state));
@@ -405,6 +407,10 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     mode: () => mode,
     focus: (k: ZoneKey | null) => focusZone(k),
     panelZones: () => [...panels.keys()],
+    /** Gravação: painéis com a tela neutra da marca (como nas imagens das salas). */
+    brandPanels: () => { branded = true; for (const [, lp] of panels) lp.blank(); },
+    /** Gravação quadro a quadro: fixa a qualidade da fotografia (o relógio da gravação não mede a máquina). */
+    setQuality: (q: "alta" | "media" | "leve") => post?.lock(q),
   };
 
   const projectCorners = (mesh: THREE.Mesh, w: number, h: number) => {
@@ -434,7 +440,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     },
     play() { if (cine) { if (cine.t >= cine.director.duration) cine.t = 0; cine.playing = true; } },
     pause() { if (cine) cine.playing = false; },
-    seek(t) { if (cine) { cine.t = THREE.MathUtils.clamp(t, 0, cine.director.duration); cine.yaw = null; cine.cues = []; } },
+    seek(t, keepMotion) { if (cine) { cine.t = THREE.MathUtils.clamp(t, 0, cine.director.duration); if (!keepMotion) cine.yaw = null; cine.cues = []; } },
     state() {
       if (!cine) return null;
       return { t: cine.t, duration: cine.director.duration, playing: cine.playing, scene: cine.frame.scene, dive: cine.exploring ? null : cine.frame.dive, exploring: cine.exploring, quality: post?.quality ?? "alta" };

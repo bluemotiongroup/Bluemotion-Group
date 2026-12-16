@@ -63,8 +63,16 @@ export class CinemaPost {
     this.watch(dt);
   }
 
+  private locked = false;
+  /** Fixa a qualidade (gravação quadro a quadro). */
+  lock(q: "alta" | "media" | "leve") {
+    this.locked = true; this.quality = q;
+    this.bokeh.enabled = q === "alta"; this.bloom.enabled = q !== "leve";
+  }
+
   /** Mede o ritmo dos quadros e alivia a fotografia se a máquina estiver sofrendo (mais de ~40 ms por quadro). */
   private watch(dt: number) {
+    if (this.locked) return;
     this.frameTimes.push(dt);
     if (this.frameTimes.length < 90) return;
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;

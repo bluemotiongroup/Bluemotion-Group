@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+### Adicionado
+- **Vídeo de apresentação** (`scripts/video/`): grava o voo da sede quadro a quadro, num relógio virtual, com letreiros, trilha original e cortes no compasso da música, e monta um MP4 1080p30. Ganchos de gravação na cena: `seek(t, keepMotion)`, `__bmOffice.brandPanels()` (tela da marca nos painéis) e `__bmOffice.setQuality()`.
+
 ## [0.15.0] — 2026-12-16 — Bluemotion Experience
 ### Adicionado
 - **Bluemotion Experience** (`docs/EXPERIENCIA.md`): apresentação cinematográfica da Bluemotion gravada em tempo real na própria sede 3D, sem vídeo externo. Abre por **Conheça a Bluemotion** (cartão da sede ou Recepção › Conheça a Bluemotion), em tela cheia, com cerca de 5 min 40 s em 11 capítulos: abertura pela praça, recepção (portas automáticas), Diretoria, Comercial, Marketing, Criação, Estúdio, Eventos e Mídia LED, Financeiro, Tecnologia e IA e final aéreo com a marca.
