@@ -47,7 +47,7 @@ export default async function MediaPage() {
             <thead><tr><th className={th}>Tela</th><th className={th}>Tamanho</th><th className={th}>Preço/semana</th><th className={th}>Vagas hoje</th><th className={th}>Situação</th><th className={th}>Player</th></tr></thead>
             <tbody>{o.screens.map((s) => (
               <tr key={s.id}>
-                <td className={td}>{manage ? <Link href={`/midia/telas/${s.id}`} className="font-semibold text-motion">{s.name}</Link> : <b>{s.name}</b>}<span className="block text-xs text-ink-3">{s.pointName} · {s.placement}</span></td>
+                <td className={td}>{manage ? <Link href={`/midia/telas/${s.id}`} className="font-semibold text-motion-dark">{s.name}</Link> : <b>{s.name}</b>}<span className="block text-xs text-ink-3">{s.pointName} · {s.placement}</span></td>
                 <td className={td}>{s.widthPx}×{s.heightPx}<span className="block text-xs text-ink-3">{s.slotSeconds} s a cada {s.loopSeconds} s</span></td>
                 <td className={td}>{s.weeklyPriceCents !== null ? formatBRL(s.weeklyPriceCents) : <Badge tone="pending">Sem preço</Badge>}</td>
                 <td className={td}><span className="tabular">{s.usedToday} de {s.capacity}</span></td>
@@ -72,7 +72,7 @@ export default async function MediaPage() {
             <thead><tr><th className={th}>#</th><th className={th}>Anunciante</th><th className={th}>Período</th><th className={th}>Valor</th><th className={th}>Situação</th></tr></thead>
             <tbody>{bookings.map((b) => (
               <tr key={b.id}>
-                <td className={td}><Link href={`/midia/reservas/${b.id}`} className="font-semibold text-motion">#{b.number}</Link></td>
+                <td className={td}><Link href={`/midia/reservas/${b.id}`} className="font-semibold text-motion-dark">#{b.number}</Link></td>
                 <td className={td}>{b.advertiserName}<span className="block text-xs text-ink-3">{b.category}</span></td>
                 <td className={td}>{formatDate(b.startDate)} a {formatDate(b.endDate)}</td>
                 <td className={td}><span className="tabular">{formatBRL(b.totalCents)}</span></td>

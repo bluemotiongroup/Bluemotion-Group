@@ -50,7 +50,7 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
             <thead><tr><th className={th}>Pessoa</th><th className={th}>Última mensagem</th><th className={th}>Atendimento</th><th className={th}>Permissão</th></tr></thead>
             <tbody>{rows.map((c) => (
               <tr key={c.id}>
-                <td className={td}><Link href={`/whatsapp/${c.id}`} className="font-semibold text-motion">{c.display}</Link><span className="block text-xs text-ink-3">+{c.waId}</span></td>
+                <td className={td}><Link href={`/whatsapp/${c.id}`} className="font-semibold text-motion-dark">{c.display}</Link><span className="block text-xs text-ink-3">+{c.waId}</span></td>
                 <td className={td}><span className="line-clamp-2 max-w-md text-sm">{c.lastAuthor && c.lastAuthor !== "cliente" ? <span className="text-ink-3">Bluemotion: </span> : null}{c.lastBody}</span><span className="block text-xs text-ink-3">{formatDateTime(c.lastAt)}</span></td>
                 <td className={td}>
                   {c.mode === "agente" ? <Badge tone="motion">Agente</Badge> : <Badge tone="pending">Equipe</Badge>}

@@ -190,7 +190,7 @@ export function ImportReview({ initial }: { initial: Review }) {
                       <td className={td}><input type="checkbox" aria-label={`Importar a linha ${r.rowNumber}`} disabled={dis} checked={val(r, "include", r.include)} onChange={(e) => editRow(r.rowNumber, { include: e.target.checked }, 0)} className="size-4 accent-[var(--color-motion)]" /></td>
                       <td className={td}>
                         <button type="button" onClick={() => setOpen((s) => { const n = new Set(s); if (n.has(r.rowNumber)) n.delete(r.rowNumber); else n.add(r.rowNumber); return n; })}
-                          className="inline-flex items-center gap-1 font-semibold tabular text-ink-2 hover:text-motion" aria-expanded={expanded} aria-label={`Detalhes da linha ${r.rowNumber}`}>
+                          className="inline-flex items-center gap-1 font-semibold tabular text-ink-2 hover:text-[#C4C6FF]" aria-expanded={expanded} aria-label={`Detalhes da linha ${r.rowNumber}`}>
                           {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}{r.rowNumber}
                         </button>
                       </td>
@@ -202,10 +202,10 @@ export function ImportReview({ initial }: { initial: Review }) {
                           {r.client?.mode === "existing" && <Badge tone="done">Já cadastrado</Badge>}
                           {r.client?.mode === "new" && <Badge tone="motion">Cliente novo</Badge>}
                           {r.client?.mode === "new" && !dis && r.client.similar.map((s) => (
-                            <button key={s.id} type="button" onClick={() => editRow(r.rowNumber, { clientChoice: `existing:${s.id}`, client: s.name }, 0)} className="rounded border border-line px-1.5 py-px text-ink-2 hover:border-motion hover:text-motion">Usar “{s.name}”</button>
+                            <button key={s.id} type="button" onClick={() => editRow(r.rowNumber, { clientChoice: `existing:${s.id}`, client: s.name }, 0)} className="rounded border border-line px-1.5 py-px text-ink-2 hover:border-motion hover:text-[#C4C6FF]">Usar “{s.name}”</button>
                           ))}
                           {r.client?.mode === "new" && r.client.similar.length > 0 && edits[r.rowNumber]?.clientChoice !== "new" && !dis && (
-                            <button type="button" onClick={() => editRow(r.rowNumber, { clientChoice: "new" }, 0)} className="rounded border border-line px-1.5 py-px text-ink-2 hover:border-motion hover:text-motion">É outro cliente</button>
+                            <button type="button" onClick={() => editRow(r.rowNumber, { clientChoice: "new" }, 0)} className="rounded border border-line px-1.5 py-px text-ink-2 hover:border-motion hover:text-[#C4C6FF]">É outro cliente</button>
                           )}
                         </div>
                       </td>
@@ -269,7 +269,7 @@ export function ImportReview({ initial }: { initial: Review }) {
                               <dl className="space-y-0.5">{Object.entries(r.original).map(([k, v]) => <div key={k}><dt className="inline text-ink-3">{k}: </dt><dd className="inline break-words">{v}</dd></div>)}</dl>
                             </Block>
                           </div>
-                          {r.duplicateOf?.kind === "existente" && <p className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-2"><Copy size={13} />Já cadastrado: <a className="font-semibold text-motion" href={`/projetos/${r.duplicateOf.projectId}`} target="_blank" rel="noreferrer">projeto #{r.duplicateOf.number} — {r.duplicateOf.name}</a></p>}
+                          {r.duplicateOf?.kind === "existente" && <p className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-2"><Copy size={13} />Já cadastrado: <a className="font-semibold text-motion-dark" href={`/projetos/${r.duplicateOf.projectId}`} target="_blank" rel="noreferrer">projeto #{r.duplicateOf.number} — {r.duplicateOf.name}</a></p>}
                         </td>
                       </tr>
                     )}

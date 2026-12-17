@@ -28,7 +28,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
             {users.map((u) => (
               <li key={u.id} className="border-b border-line px-5 py-4 last:border-0">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm"><Link href={`/configuracoes/usuarios?usuario=${u.id}`} className="font-semibold hover:text-motion">{u.name}</Link>
+                  <p className="text-sm"><Link href={`/configuracoes/usuarios?usuario=${u.id}`} className="font-semibold hover:text-[#C4C6FF]">{u.name}</Link>
                     <span className="ml-2 text-ink-3">{u.email}</span>
                     {u.status === "disabled" && <Badge tone="rec" className="ml-2">Desativado</Badge>}
                     {!u.hasPassword && <Badge tone="pending" className="ml-2">Senha não definida</Badge>}

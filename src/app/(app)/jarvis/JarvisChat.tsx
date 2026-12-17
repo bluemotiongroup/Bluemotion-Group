@@ -101,11 +101,11 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
       <div role="log" aria-label="Mensagens da conversa" className="flex-1 space-y-5 pb-6">
         {msgs.length === 0 && (
           <div className="pt-6">
-            <p className="flex items-center gap-2 font-display text-[22px] font-semibold"><Sparkles className="text-motion" size={22} />Olá, {userFirstName}. O que precisa?</p>
+            <p className="flex items-center gap-2 font-display text-[22px] font-semibold"><Sparkles className="text-motion-dark" size={22} />Olá, {userFirstName}. O que precisa?</p>
             <p className="mt-1 max-w-prose text-sm text-ink-2">Eu consulto clientes, funil, propostas, projetos e tarefas com as suas permissões, aciono os agentes especializados e executo o que for autorizado. Ações sensíveis passam pela central de aprovações.</p>
             {available && (
               <div className="mt-5 flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line-strong bg-panel px-3.5 py-2 text-left text-sm hover:border-motion hover:text-motion">{s}</button>)}
+                {SUGGESTIONS.map((s) => <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line-strong bg-panel px-3.5 py-2 text-left text-sm hover:border-motion hover:text-[#C4C6FF]">{s}</button>)}
               </div>
             )}
           </div>
@@ -154,7 +154,7 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
                 {voice.error ? <span className="text-rec">{voice.error}</span>
                   : voice.listening ? <span className="flex items-center gap-2 font-semibold text-rec"><span className="size-2 animate-pulse rounded-full bg-rec" />Ouvindo… pode falar</span>
                   : pending ? <span className="text-ink-2">Jarvis está pensando…</span>
-                  : voice.speaking ? <span className="flex items-center gap-2 font-semibold text-motion"><Volume2 size={14} />Jarvis falando…</span>
+                  : voice.speaking ? <span className="flex items-center gap-2 font-semibold text-motion-dark"><Volume2 size={14} />Jarvis falando…</span>
                   : <span className="text-ink-2">Conversa por voz ativa</span>}
                 {voice.speaking && (
                   <button type="button" onClick={interrupt} title="Para a fala na hora e volta a ouvir (atalho: Esc)"
@@ -175,7 +175,7 @@ export function JarvisChat({ conversationId, initial, available, unavailableReas
               <button type="button" onClick={onMic} aria-pressed={voiceMode}
                 aria-label={!voiceMode ? "Conversar por voz" : voice.speaking ? "Interromper e falar" : "Encerrar conversa por voz"}
                 title={!voiceMode ? "Conversar por voz (a fala é transcrita pelo serviço de voz do navegador)" : voice.speaking ? "Interromper e falar" : "Encerrar conversa por voz"}
-                className={cx("absolute bottom-3.5 right-12 rounded-full p-2", voiceMode && !voice.speaking ? "bg-rec text-white hover:bg-rec/90" : "text-ink-2 hover:bg-canvas hover:text-motion")}>
+                className={cx("absolute bottom-3.5 right-12 rounded-full p-2", voiceMode && !voice.speaking ? "bg-rec text-white hover:bg-rec/90" : "text-ink-2 hover:bg-canvas hover:text-[#C4C6FF]")}>
                 {voiceMode && !voice.speaking ? <Square size={18} /> : <Mic size={18} />}
               </button>
             )}

@@ -63,7 +63,7 @@ export default async function ImportPage({ params }: { params: Promise<{ id: str
                       <td className={td + " tabular text-ink-2"}>{r.rowNumber}</td>
                       <td className={td}>
                         {r.projectId && r.projectName
-                          ? <Link href={`/projetos/${r.projectId}`} className="font-semibold hover:text-motion">#{r.projectNumber} {r.projectName}</Link>
+                          ? <Link href={`/projetos/${r.projectId}`} className="font-semibold hover:text-[#C4C6FF]">#{r.projectNumber} {r.projectName}</Link>
                           : <span className="text-ink-2">{Object.values(original)[0] ?? "—"}</span>}
                       </td>
                       <td className={td + " text-ink-2"}>{r.companyName ?? "—"}</td>

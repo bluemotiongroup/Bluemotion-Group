@@ -43,8 +43,8 @@ export default async function Proposals({ searchParams }: { searchParams: Promis
                 return (
                   <tr key={p.id} className="hover:bg-canvas/60">
                     <td className={td + " text-ink-3 tabular"}>#{p.number}</td>
-                    <td className={td}><Link href={`/propostas/${p.id}`} className="font-semibold hover:text-motion">{p.title}</Link></td>
-                    <td className={td}><Link href={`/clientes/${p.companyId}`} className="text-ink-2 hover:text-motion">{p.companyName}</Link></td>
+                    <td className={td}><Link href={`/propostas/${p.id}`} className="font-semibold hover:text-[#C4C6FF]">{p.title}</Link></td>
+                    <td className={td}><Link href={`/clientes/${p.companyId}`} className="text-ink-2 hover:text-[#C4C6FF]">{p.companyName}</Link></td>
                     <td className={td}><Badge tone={PROPOSAL_TONE[p.status]}>{PROPOSAL_STATUS[p.status]}</Badge></td>
                     <td className={td + " text-right font-semibold tabular"}>{formatBRL(Number(p.totalCents))}</td>
                     <td className={td + (expired ? " font-semibold text-rec" : " text-ink-2")}>{formatDate(p.validUntil)}{expired && " · vencida"}</td>

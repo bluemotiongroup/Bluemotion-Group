@@ -53,7 +53,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
                       <span className="inline-flex items-center gap-1"><User size={13} />{a.requesterName ?? "Sistema"}</span>
                       {a.preparedByAgent && <span className="inline-flex items-center gap-1"><Bot size={13} />{AGENT[a.preparedByAgent] ?? a.preparedByAgent}</span>}
                       <span>{formatDateTime(a.createdAt)}</span>
-                      {link && <Link href={link} className="font-semibold text-motion">Abrir registro</Link>}
+                      {link && <Link href={link} className="font-semibold text-motion-dark">Abrir registro</Link>}
                     </p>
                   </div>
                   {a.costCents !== null && <p className="font-display text-lg font-semibold tabular">{formatBRL(a.costCents)}</p>}

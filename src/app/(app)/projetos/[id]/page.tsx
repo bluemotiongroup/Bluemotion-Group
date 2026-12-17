@@ -39,7 +39,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <div className="min-w-0">
           <p className="text-sm text-ink-3"><Link href="/projetos" className="hover:text-ink">Projetos</Link> / #{p.number}</p>
           <h1 className="flex flex-wrap items-center gap-2 text-[26px] font-semibold leading-tight">{p.name}{late && <Badge tone="rec">Prazo vencido</Badge>}</h1>
-          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${d.company.id}`} className="font-semibold text-motion">{d.company.name}</Link> · {BUSINESS_LINES[p.businessLine]}{d.ownerName && ` · Responsável: ${d.ownerName}`}</p>
+          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${d.company.id}`} className="font-semibold text-motion-dark">{d.company.name}</Link> · {BUSINESS_LINES[p.businessLine]}{d.ownerName && ` · Responsável: ${d.ownerName}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {can(actor, "jarvis.use") && <ButtonLink variant="ghost" href={`/jarvis?q=${ask}`}><Sparkles size={15} />Organizar com o Jarvis</ButtonLink>}
@@ -76,7 +76,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </Panel>
           <Panel title="Escopo">
             <KeyValues items={[
-              { label: "Proposta de origem", value: d.proposal ? <Link className="font-semibold text-motion" href={`/propostas/${d.proposal.id}`}>#{d.proposal.number} {d.proposal.title}</Link> : "Sem proposta vinculada" },
+              { label: "Proposta de origem", value: d.proposal ? <Link className="font-semibold text-motion-dark" href={`/propostas/${d.proposal.id}`}>#{d.proposal.number} {d.proposal.title}</Link> : "Sem proposta vinculada" },
               { label: "Criado em", value: formatDate(p.createdAt) },
               { label: "Concluído em", value: p.completedAt ? formatDate(p.completedAt) : null },
             ]} />
@@ -85,7 +85,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           {origin && (
             <Panel title="Origem: planilha importada">
               <KeyValues items={[
-                { label: "Arquivo", value: can(actor, "projects.import") ? <Link className="font-semibold text-motion" href={`/projetos/importar/${origin.importId}`}>{origin.fileName}</Link> : origin.fileName },
+                { label: "Arquivo", value: can(actor, "projects.import") ? <Link className="font-semibold text-motion-dark" href={`/projetos/importar/${origin.importId}`}>{origin.fileName}</Link> : origin.fileName },
                 { label: "Linha", value: origin.rowNumber },
                 { label: "Importado em", value: origin.at ? formatDate(origin.at) : null },
               ]} />

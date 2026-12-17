@@ -32,7 +32,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
                     <td className={td + " text-ink-2"}>{s.unit}</td>
                     <td className={td + " text-right tabular"}>{s.defaultPriceCents !== null ? formatBRL(s.defaultPriceCents) : <span className="text-ink-3">a definir</span>}</td>
                     {can(actor, "proposals.view_costs") && <td className={td + " text-right tabular text-ink-2"}>{s.defaultCostCents !== null ? formatBRL(s.defaultCostCents) : "—"}</td>}
-                    <td className={td}>{manage && <Link href={`/propostas/servicos?editar=${s.id}`} className="text-sm font-semibold text-motion">Editar</Link>}</td>
+                    <td className={td}>{manage && <Link href={`/propostas/servicos?editar=${s.id}`} className="text-sm font-semibold text-motion-dark">Editar</Link>}</td>
                   </tr>
                 ))}
               </tbody>

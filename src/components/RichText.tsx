@@ -16,7 +16,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     const k = `${keyBase}-${i++}`;
     if (tok.startsWith("**")) out.push(<strong key={k} className="font-semibold">{tok.slice(2, -2)}</strong>);
     else if (tok.startsWith("`")) out.push(<code key={k} className="rounded bg-canvas px-1 text-[0.92em]">{tok.slice(1, -1)}</code>);
-    else out.push(<Link key={k} href={tok} className="font-semibold text-motion underline-offset-2 hover:underline">{tok}</Link>);
+    else out.push(<Link key={k} href={tok} className="font-semibold text-motion-dark underline-offset-2 hover:underline">{tok}</Link>);
     last = m.index + tok.length;
   }
   if (last < text.length) out.push(text.slice(last));

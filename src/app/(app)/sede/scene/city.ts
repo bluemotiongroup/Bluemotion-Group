@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { BUILDING } from "@/lib/hq-layout";
 import { AVENUE, CROSS, PARK, PLAZA, SIDEWALK_FAR, SIDEWALK_NEAR, TOWER, cityLots, type Lot } from "@/lib/faria-lima";
-import { StaticBuilder, wordmarkTexture, type Mats } from "./common";
+import { StaticBuilder, logoPlateTexture, type Mats } from "./common";
 import { curtainWall, rng, sedeTex, signTexture, type TexSet } from "./textures";
 
 /**
@@ -153,7 +153,7 @@ export function buildCity(m: Mats, quality: "alta" | "media" | "leve"): City {
   }
   // Totem da marca na praça
   b.box(1.1, 3.2, 0.5, m.concreteRaw, -8.5, 1.6, 32.4);
-  const totem = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.25), new THREE.MeshBasicMaterial({ map: wordmarkTexture(true), transparent: true }));
+  const totem = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.25), new THREE.MeshBasicMaterial({ map: logoPlateTexture(1024, 256, { pad: 22, radius: 10 }) }));
   totem.position.set(-8.5, 2.6, 32.66); group.add(totem);
   // Paraciclos
   for (let i = 0; i < 6; i++) b.add(new THREE.TorusGeometry(0.38, 0.03, 6, 16, Math.PI), m.steel, [10 + i * 0.9, 0.02, 33.2], [0, Math.PI / 2, 0]);
@@ -218,7 +218,7 @@ export function buildCity(m: Mats, quality: "alta" | "media" | "leve"): City {
     b.box(3.8, 0.08, 0.1, pole, x, 2.6, z + 0.6);
     b.add(new THREE.BoxGeometry(3.4, 1.9, 0.02), m.glass, [x, 1.4, z - 0.92]);
     b.box(2.6, 0.06, 0.4, m.oak, x, 0.48, z - 0.6);
-    const ad = new THREE.MeshStandardMaterial({ map: signTexture("bluemotion.", { bg: "#0E1A3B", fg: "#FFFFFF", w: 512, h: 768 }), emissive: new THREE.Color("#FFFFFF"), emissiveIntensity: 0.25, roughness: 0.3 });
+    const ad = new THREE.MeshStandardMaterial({ map: logoPlateTexture(512, 768, { pad: 56, glow: true, tagline: "Marketing · Audiovisual · Eventos" }), emissive: new THREE.Color("#FFFFFF"), emissiveIntensity: 0.25, roughness: 0.3 });
     ad.emissiveMap = ad.map; night.push({ mat: ad, max: 0.9 });
     const adM = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 0.12), ad); adM.position.set(x + 2.3, 1.15, z - 0.9); group.add(adM);
   }

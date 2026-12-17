@@ -36,7 +36,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
             <tbody>
               {r.rows.map((c) => (
                 <tr key={c.id} className="hover:bg-canvas/60">
-                  <td className={td}><Link href={`/clientes/${c.id}`} className="font-semibold hover:text-motion">{c.name}</Link>{c.isStrategic && <Star size={13} className="ml-1.5 inline fill-pending text-pending" aria-label="Estratégico" />}</td>
+                  <td className={td}><Link href={`/clientes/${c.id}`} className="font-semibold hover:text-[#C4C6FF]">{c.name}</Link>{c.isStrategic && <Star size={13} className="ml-1.5 inline fill-pending text-pending" aria-label="Estratégico" />}</td>
                   <td className={td}><Badge tone={tone[c.status]}>{COMPANY_STATUS[c.status]}</Badge></td>
                   <td className={td + " text-ink-2"}>{c.segment ?? "—"}</td>
                   <td className={td + " text-ink-2"}>{[c.city, c.state].filter(Boolean).join(" / ") || "—"}</td>

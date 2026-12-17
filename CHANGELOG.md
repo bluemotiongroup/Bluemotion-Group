@@ -2,6 +2,24 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.17.0] — 2026-12-17 — Identidade Luz Lunar
+### Adicionado
+- **Logo oficial da Bluemotion em toda a plataforma** (`docs/IDENTIDADE_VISUAL.md`): o arquivo enviado pelo dono (`public/marca/bluemotion-logo.png`) entra sem alteração no menu lateral, no topo do celular, no login, na redefinição de senha, no carregamento e na abertura da sede, no filme Bluemotion Experience, na página pública de anúncios, no player das telas de LED, no 404 e na tela de erro geral, no cabeçalho do PDF da proposta (logo embutida no servidor: `src/server/brand/logo.ts`) e na sede 3D (painéis das salas, tela da recepção, letreiro da marquise, totem da praça e abrigo de ônibus). O símbolo (a lua), recortado do mesmo arquivo, vira o ícone do navegador e a marca do menu recolhido. Como o wordmark é branco, sobre superfícies claras a logo vai numa faixa ou placa escura, sem recolorir.
+- **Direção de arte Luz Lunar**: paleta derivada da logo (azul Bluemotion `#1E1EAF`, azul de ação, prata lunar). Atrás de toda tela há um céu com uma lua fotorrealista gerada por código (arte da marca), feixe de luz, estrelas, grão de filme e vinheta. É uma camada fixa e estática.
+- **Materiais**: os painéis são de vidro escuro, com a borda iluminada no alto e um reflexo que segue o ponteiro. Os botões têm luz no topo e um brilho que atravessa ao apontar. Os campos de vidro afundado acendem ao receber o foco. Os títulos são prateados, os rótulos ganham um traço na cor do departamento e os indicadores têm brilho no canto.
+- **Movimento**: a tela nova entra com um leve movimento a cada troca (`app/(app)/template.tsx`). Os blocos entram em cascata, os modais abrem com escala e fundo desfocado, e os medidores crescem ao aparecer. Com movimento reduzido, tudo isso é desligado.
+- **Estados**: carregamento com esqueleto e a órbita da marca (`loading.tsx`), erro de tela "Esta tela saiu de órbita" com tentar de novo (`error.tsx`), 404 com a lua (`not-found.tsx`), erro geral (`global-error.tsx`) e estados vazios com a lua em miniatura.
+- **Auditoria visual** (`scripts/auditoria-visual.mjs`): abre todas as telas em computador, tablet e celular e registra erros de console, falhas de rede, tempo de carregamento e rolagem lateral, com uma captura de cada tela.
+### Alterado
+- Login e redefinição de senha refeitos: a lua da marca nasce atrás do acesso, ao lado da logo oficial.
+- Menu lateral e topo em vidro escuro, com o departamento ativo aceso na cor da sala.
+- Links e destaques sobre o escuro usam o azul claro (`motion-dark`), com contraste acima de 6:1.
+- Barras de progresso e de comparação viraram o componente `<Meter>`.
+- PDF da proposta: faixa escura com a logo oficial e filete azul Bluemotion.
+- Imagens fixas das salas e da vista aérea regravadas com os painéis novos.
+### Corrigido
+- No celular, nenhuma tela tem mais rolagem lateral. Itens de grade não alargam a coluna, e a linha de tarefa quebra os controles. Antes, a ficha do cliente, os serviços da proposta, as tarefas, as salas do estúdio e de eventos e o painel da diretoria passavam da largura da tela.
+
 ## [0.16.0] — 2026-12-17 — A sede na Faria Lima
 ### Adicionado
 - **Sede reconstruída na Av. Brigadeiro Faria Lima** (`docs/SEDE_FARIA_LIMA.md`): a agência ocupa o pavilhão de um empreendimento corporativo, com a avenida de seis pistas, canteiro central arborizado com ciclovia, calçadas, rua transversal com semáforo, ponto de ônibus, postes, torre do empreendimento atrás e dezenas de torres de vidro e concreto em volta (janelas acesas à noite).

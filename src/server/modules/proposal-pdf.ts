@@ -2,11 +2,12 @@ import PDFDocument from "pdfkit";
 import type { getProposal } from "./proposals";
 import { formatBRL, formatCNPJ, formatDate } from "@/lib/format";
 import { groupBySection } from "@/lib/proposal-totals";
+import { logoPng, LOGO_SIZE } from "@/server/brand/logo";
 
 type Full = Awaited<ReturnType<typeof getProposal>>;
 
-const NAVY = "#0B1530";
-const BLUE = "#2F6BFF";
+const NAVY = "#06071A";
+const BLUE = "#1E1EAF";
 const INK = "#1B2233";
 const MUTED = "#6B7385";
 const LINE = "#DCE1EA";
@@ -14,18 +15,21 @@ const LINE = "#DCE1EA";
 /** Gera o PDF da proposta para o cliente. Custos e margens NUNCA aparecem no documento. */
 export function renderProposalPdf(full: Full): Promise<Buffer> {
   const { proposal: p, company, contact, items, totals } = full;
-  const doc = new PDFDocument({ size: "A4", margin: 50, bufferPages: true, info: { Title: `Proposta ${p.number} — ${company.name}`, Author: "Bluemotion", Creator: "BLUEMOTION OS" } });
+  const doc = new PDFDocument({ size: "A4", margin: 50, bufferPages: true, info: { Title: `Proposta ${p.number} — ${company.name}`, Author: "Bluemotion", Creator: "Bluemotion OS" } });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
 
   const W = doc.page.width - 100;
   // Cabeçalho
+  // Faixa escura da marca com a logo oficial (o wordmark da logo é branco, feito para fundo escuro)
   doc.rect(0, 0, doc.page.width, 110).fill(NAVY);
-  doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(22).text("BLUEMOTION", 50, 38, { characterSpacing: 3 });
-  doc.font("Helvetica").fontSize(9).fillColor("#A9B8E8").text("Marketing · Audiovisual · Eventos · Mídia · Tecnologia", 50, 66);
+  doc.rect(0, 108, doc.page.width, 2).fill(BLUE);
+  const logoW = 168;
+  doc.image(logoPng(), 50, 26, { width: logoW, height: (logoW * LOGO_SIZE.h) / LOGO_SIZE.w });
+  doc.font("Helvetica").fontSize(8.5).fillColor("#C3C6F2").text("Marketing · Audiovisual · Eventos · Mídia · Tecnologia", 50, 78);
   doc.font("Helvetica-Bold").fontSize(10).fillColor("#FFFFFF").text(`PROPOSTA Nº ${p.number}`, 50, 40, { width: W, align: "right" });
-  doc.font("Helvetica").fontSize(9).fillColor("#A9B8E8").text(`Emitida em ${formatDate(p.approvedAt ?? p.createdAt)}`, 50, 56, { width: W, align: "right" });
+  doc.font("Helvetica").fontSize(9).fillColor("#C3C6F2").text(`Emitida em ${formatDate(p.approvedAt ?? p.createdAt)}`, 50, 56, { width: W, align: "right" });
   if (p.validUntil) doc.text(`Válida até ${formatDate(p.validUntil)}`, 50, 69, { width: W, align: "right" });
 
   doc.y = 135;

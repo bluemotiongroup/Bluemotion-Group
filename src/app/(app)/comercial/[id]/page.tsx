@@ -42,7 +42,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
         <div className="min-w-0">
           <p className="text-sm text-ink-3"><Link href="/comercial" className="hover:text-ink">Comercial</Link> / Oportunidade #{opp.number}</p>
           <h1 className="text-[26px] font-semibold leading-tight">{opp.title}</h1>
-          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${o.company.id}`} className="font-semibold text-motion">{o.company.name}</Link>{o.owner && ` · Responsável: ${o.owner.name}`}</p>
+          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${o.company.id}`} className="font-semibold text-motion-dark">{o.company.name}</Link>{o.owner && ` · Responsável: ${o.owner.name}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {can(actor, "jarvis.use") && <ButtonLink variant="ghost" href={`/jarvis?q=${ask}`}><Sparkles size={15} />Sugerir follow-up</ButtonLink>}

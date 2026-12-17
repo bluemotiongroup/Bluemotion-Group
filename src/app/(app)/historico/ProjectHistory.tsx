@@ -13,7 +13,7 @@ export function ProjectHistory({ data }: { data: Data }) {
   const tables = [...new Set(costs.map((c) => c.tableCode))];
   return (
     <Panel title={<span>Histórico financeiro realizado <span className="font-normal text-ink-3">· {meta.legacyCode}</span></span>}
-      action={<Link href="/historico/projetos" className="text-sm font-semibold text-motion">Ver todos</Link>}>
+      action={<Link href="/historico/projetos" className="text-sm font-semibold text-motion-dark">Ver todos</Link>}>
       <div className="grid grid-cols-2 gap-5 md:grid-cols-6">
         <Stat label="Fechado" value={formatBRL(data.fechado)} note={s.previsto ? `inclui ${formatBRL(s.previsto)} previsto` : undefined} />
         <Stat label="Recebido" value={formatBRL(s.recebido)} tone="done" />
@@ -28,7 +28,7 @@ export function ProjectHistory({ data }: { data: Data }) {
         <div className="mt-4 rounded-[var(--radius-control)] border border-pending/30 bg-pending-soft px-4 py-3 text-sm">
           <p className="font-semibold">Pontos de conferência deste projeto</p>
           <ul className="mt-1 space-y-1">{issues.map((i) => <li key={i.id}><b>{i.code}</b> ({i.severity}{i.status !== "pending" ? ", conferido" : ""}): {i.description}</li>)}</ul>
-          <Link href="/historico/conferencia" className="mt-1 inline-block font-semibold text-motion">Abrir conferência</Link>
+          <Link href="/historico/conferencia" className="mt-1 inline-block font-semibold text-motion-dark">Abrir conferência</Link>
         </div>
       )}
       <div className="-mx-5 mt-5 border-t border-line">

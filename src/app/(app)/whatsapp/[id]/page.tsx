@@ -62,7 +62,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             { label: "Janela para responder", value: c.windowOpen && windowEnds ? `aberta até ${formatDateTime(windowEnds)}` : "fechada" },
             { label: "Mensagens da empresa", value: <><Badge tone={CONSENT[c.consent].tone}>{CONSENT[c.consent].label}</Badge>{c.consentSource && <span className="block text-xs text-ink-3">{c.consentSource}{c.consentAt ? ` · ${formatDateTime(c.consentAt)}` : ""}</span>}</> },
             { label: "Nome no WhatsApp", value: c.profileName ?? "—" },
-            { label: "CRM", value: c.companyId ? <span className="flex flex-col gap-1"><Link href={`/clientes/${c.companyId}`} className="text-motion">Ver cliente</Link>{c.opportunityId && <Link href={`/comercial/${c.opportunityId}`} className="text-motion">Ver oportunidade</Link>}</span> : "ainda não é lead" },
+            { label: "CRM", value: c.companyId ? <span className="flex flex-col gap-1"><Link href={`/clientes/${c.companyId}`} className="text-motion-dark">Ver cliente</Link>{c.opportunityId && <Link href={`/comercial/${c.opportunityId}`} className="text-motion-dark">Ver oportunidade</Link>}</span> : "ainda não é lead" },
             { label: "Retomadas enviadas", value: c.followupCount },
           ]} />
         </Panel>

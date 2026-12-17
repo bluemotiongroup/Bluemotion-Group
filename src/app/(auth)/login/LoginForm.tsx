@@ -12,10 +12,10 @@ export function LoginForm({ next, msEnabled }: { next?: string; msEnabled: boole
         <Field label="E-mail"><Input name="email" type="email" autoComplete="username" required autoFocus /></Field>
         <Field label="Senha"><Input name="password" type="password" autoComplete="current-password" required /></Field>
         <FormMessage state={state} />
-        <Button type="submit" className="w-full h-10" disabled={pending}>{pending ? "Entrando…" : "Entrar"}</Button>
+        <Button type="submit" className="h-11 w-full text-[15px]" disabled={pending}>{pending ? "Entrando…" : "Entrar"}</Button>
       </form>
       {msEnabled && (
-        <a href="/api/auth/microsoft" className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-panel text-sm font-semibold hover:border-ink-3">
+        <a href="/api/auth/microsoft" className="btn btn-secondary h-11 w-full">
           <svg width="16" height="16" viewBox="0 0 21 21" aria-hidden="true"><rect width="10" height="10" fill="#F25022"/><rect x="11" width="10" height="10" fill="#7FBA00"/><rect y="11" width="10" height="10" fill="#00A4EF"/><rect x="11" y="11" width="10" height="10" fill="#FFB900"/></svg>
           Entrar com Microsoft 365
         </a>

@@ -31,7 +31,7 @@ export default async function ImportProjects() {
               <tbody>
                 {history.map((h) => (
                   <tr key={h.id} className="hover:bg-canvas/60">
-                    <td className={td}><Link href={`/projetos/importar/${h.id}`} className="font-semibold hover:text-motion">{h.fileName}</Link><span className="block text-xs uppercase text-ink-3">{h.format}</span></td>
+                    <td className={td}><Link href={`/projetos/importar/${h.id}`} className="font-semibold hover:text-[#C4C6FF]">{h.fileName}</Link><span className="block text-xs uppercase text-ink-3">{h.format}</span></td>
                     <td className={td + " whitespace-nowrap text-ink-2"}>{formatDateTime(h.createdAt)}</td>
                     <td className={td + " text-ink-2"}>{h.userName}</td>
                     <td className={td + " text-right tabular"}>{h.rowsFound}</td>

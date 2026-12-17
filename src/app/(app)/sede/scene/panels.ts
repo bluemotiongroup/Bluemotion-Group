@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Panel, Tone } from "@/server/hq/state";
-import { BRAND, STUDIO } from "./common";
+import { STUDIO, withLogo, drawLogo } from "./common";
 
 /**
  * Telas das salas: cada painel é desenhado num canvas com os números reais do sistema (nada animado sem dado).
@@ -31,26 +31,23 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines
   return lines;
 }
 
-export function drawPanel(ctx: CanvasRenderingContext2D, W: number, H: number, p: Panel, accent: string, at: string, opts: { wordmark?: boolean } = {}) {
+export function drawPanel(ctx: CanvasRenderingContext2D, W: number, H: number, p: Panel, accent: string, at: string, opts: { wordmark?: boolean; logo?: HTMLImageElement } = {}) {
   const u = Math.min(W / 100, H / 56.25); // unidade relativa: painéis muito largos não espremem o conteúdo na vertical
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#0B1430"); g.addColorStop(1, STUDIO);
+  g.addColorStop(0, "#06071A"); g.addColorStop(1, STUDIO);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // brilho sutil
+  // luz da lua no canto, como no símbolo da logo
   const rg = ctx.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, W * 0.6);
-  rg.addColorStop(0, "rgba(47,91,255,0.22)"); rg.addColorStop(1, "rgba(47,91,255,0)");
+  rg.addColorStop(0, "rgba(46,46,224,0.28)"); rg.addColorStop(1, "rgba(46,46,224,0)");
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = accent; ctx.fillRect(0, 0, W, u * 0.6);
 
   const pad = u * 4;
   let y = pad + u * 2;
   ctx.textBaseline = "alphabetic";
-  if (opts.wordmark) {
-    ctx.font = `700 ${u * 7.5}px ${DISPLAY}`;
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillText("bluemotion", pad, y + u * 5);
-    const tw = ctx.measureText("bluemotion").width;
-    ctx.fillStyle = BRAND; ctx.beginPath(); ctx.arc(pad + tw + u * 1.6, y + u * 4.4, u * 0.9, 0, Math.PI * 2); ctx.fill();
+  if (opts.wordmark && opts.logo) {
+    // logo oficial no topo do painel da recepção
+    drawLogo(ctx, opts.logo, pad, y - u * 1.2, u * 34, u * 8);
     ctx.font = `500 ${u * 2.4}px ${SANS}`; ctx.fillStyle = "#A9B6DA";
     ctx.fillText("Marketing · Audiovisual · Eventos · Mídia · Tecnologia", pad, y + u * 9);
     y += u * 14;
@@ -132,17 +129,29 @@ export class LivePanel {
   /** Tela neutra da marca (usada nas imagens fixas das salas, que não podem congelar números de um momento). */
   blank() {
     const ctx = this.canvas.getContext("2d")!, W = this.canvas.width, H = this.canvas.height;
-    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0B1430"); g.addColorStop(1, STUDIO);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = this.accent; ctx.fillRect(0, 0, W, Math.max(4, H * 0.01));
-    const size = Math.min(W * 0.075, H * 0.2);
-    ctx.font = `700 ${size}px ${DISPLAY}`; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("bluemotion", W / 2, H / 2);
-    ctx.fillStyle = BRAND; ctx.beginPath(); ctx.arc(W / 2 + ctx.measureText("bluemotion").width / 2 + size * 0.2, H / 2 + size * 0.28, size * 0.11, 0, Math.PI * 2); ctx.fill();
-    ctx.textAlign = "left"; this.texture.needsUpdate = true;
+    const paint = (logo?: HTMLImageElement) => {
+      const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#06071A"); g.addColorStop(1, STUDIO);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const rg = ctx.createRadialGradient(W * 0.8, H * 0.15, 0, W * 0.8, H * 0.15, W * 0.7);
+      rg.addColorStop(0, "rgba(46,46,224,0.32)"); rg.addColorStop(1, "rgba(46,46,224,0)");
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = this.accent; ctx.fillRect(0, 0, W, Math.max(4, H * 0.01));
+      if (logo) drawLogo(ctx, logo, W * 0.2, H * 0.3, W * 0.6, H * 0.4);
+      this.texture.needsUpdate = true;
+    };
+    this.last = null;
+    paint();
+    withLogo((img) => { if (!this.last) paint(img); });
   }
+  private last: { p: Panel; at: string } | null = null;
   draw(p: Panel, at: string) {
-    drawPanel(this.canvas.getContext("2d")!, this.canvas.width, this.canvas.height, p, this.accent, at, { wordmark: this.wordmark });
-    this.texture.needsUpdate = true;
+    this.last = { p, at };
+    const paint = (logo?: HTMLImageElement) => {
+      if (this.last?.p !== p) return; // já chegou um dado mais novo
+      drawPanel(this.canvas.getContext("2d")!, this.canvas.width, this.canvas.height, p, this.accent, at, { wordmark: this.wordmark, logo });
+      this.texture.needsUpdate = true;
+    };
+    paint();
+    if (this.wordmark) withLogo(paint);
   }
 }

@@ -29,7 +29,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
         <p className="break-all text-sm"><code>{url}</code></p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <CopyLink url={url} />
-          <a href={`/tela/${s.playerToken}`} target="_blank" className="text-[13px] font-semibold text-motion underline">Abrir player</a>
+          <a href={`/tela/${s.playerToken}`} target="_blank" className="text-[13px] font-semibold text-motion-dark underline">Abrir player</a>
           <ActionButton action={rotateTokenAction.bind(null, s.id)} confirm="Gerar um link novo? O link atual para de funcionar e precisa ser trocado no software da tela.">Gerar link novo</ActionButton>
         </div>
       </Panel>

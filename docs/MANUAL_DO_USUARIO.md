@@ -93,3 +93,9 @@ Em **Histórico financeiro** fica o desempenho realizado da Bluemotion importado
 - **Visão geral:** do alto, o forro some e a sede aparece em corte, como uma maquete. Clique numa sala para aproximar.
 - **Computadores mais simples:** a sede escolhe sozinha a qualidade da imagem (alta, média ou leve) e reduz se ficar lenta.
 
+
+## Visual da plataforma (0.17.0)
+- A plataforma usa a **logo oficial** em todas as telas e no PDF da proposta, e as cores vêm dela: azul Bluemotion e prata lunar sobre a noite.
+- Com o mouse, a luz dos painéis acompanha o ponteiro. No celular e no tablet, o menu abre pelo botão no canto do topo.
+- Enquanto uma tela carrega, aparece o esqueleto dela com a lua em órbita. Se algo falhar, a tela explica o que houve e oferece **Tentar de novo** ou **Voltar à sede**. Os seus dados não mudam.
+- Quem prefere menos movimento pode ativar a opção de **reduzir movimento** do sistema operacional, e as animações são desligadas.

@@ -18,7 +18,7 @@ export default async function AdvertisePage() {
         <p className="mt-3 text-[15px] text-ink-2">Escolha as telas e o período, envie a arte e pague por Pix, boleto ou cartão. O anúncio entra na programação sozinho no dia marcado, e você acompanha quantas vezes ele passou.</p>
         <ol className="mt-5 grid gap-3 text-sm sm:grid-cols-4">
           {["Escolha telas e semanas", "Envie a arte (PNG ou JPG)", "Verificação automática das regras", "Pague e o anúncio entra no ar"].map((t, i) => (
-            <li key={t} className="rounded-[var(--radius-panel)] border border-line bg-panel p-3"><span className="font-display text-motion">{i + 1}</span> · {t}</li>
+            <li key={t} className="rounded-[var(--radius-panel)] border border-line bg-panel p-3"><span className="font-display text-motion-dark">{i + 1}</span> · {t}</li>
           ))}
         </ol>
       </section>

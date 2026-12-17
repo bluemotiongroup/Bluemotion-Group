@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
-import { cx } from "@/components/ui";
+import { cx, BrandLogo, BrandSymbol } from "@/components/ui";
 import { locate, deptHome, type DeptKey } from "@/lib/agency";
 import { iconFor } from "./icons";
 import { useAgencyLive } from "./AgencyLive";
@@ -25,7 +25,7 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { try { setCollapsed(localStorage.getItem(RAIL_KEY) === "1"); } catch { /* sem armazenamento */ } }, []);
   useEffect(() => {
-    document.documentElement.style.setProperty("--rail", collapsed ? "76px" : "256px");
+    document.documentElement.style.setProperty("--rail", collapsed ? "78px" : "264px");
     try { localStorage.setItem(RAIL_KEY, collapsed ? "1" : "0"); } catch { /* sem armazenamento */ }
   }, [collapsed]);
 
@@ -34,13 +34,15 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
 
   const list = (compact: boolean) => (
     <nav aria-label="Departamentos da agência" className="flex h-full flex-col">
-      <Link href="/" className={cx("flex items-center gap-2 px-5 pb-5 pt-5", compact && "justify-center px-0")} aria-label="Bluemotion: voltar à sede">
+      <Link href="/" className={cx("group flex items-center px-6 pb-6 pt-6", compact && "justify-center px-0")} aria-label="Bluemotion: voltar à sede">
         {compact ? (
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-motion font-display text-[15px] font-bold text-white shadow-[0_0_24px_-6px_rgb(61_102_245/0.9)]">b</span>
+          <BrandSymbol size={38} className="drop-shadow-[0_0_14px_rgb(46_46_224/0.55)] transition-transform duration-500 group-hover:rotate-[8deg]" />
         ) : (
-          <span className="leading-none">
-            <span className="font-display text-[20px] font-semibold tracking-[-0.03em] text-white">bluemotion<span className="text-motion-dark">.</span></span>
-            <span className="mt-1.5 block font-display text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-3">sede digital</span>
+          <span className="block">
+            <BrandLogo width={192} priority className="drop-shadow-[0_0_18px_rgb(46_46_224/0.35)]" />
+            <span className="mt-3 flex items-center gap-2 font-display text-[9.5px] font-semibold uppercase tracking-[0.26em] text-ink-3">
+              <span aria-hidden className="h-px w-5 bg-gradient-to-r from-transparent to-motion-dark/70" />Sistema operacional
+            </span>
           </span>
         )}
       </Link>
@@ -56,12 +58,13 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
             return (
               <li key={d.key} style={{ ["--dept" as string]: d.accent }}>
                 <Link href={deptHome(d.key)} aria-current={on && !here.module ? "page" : undefined} title={compact ? d.name : undefined}
-                  className={cx("group relative flex items-center gap-3 rounded-xl px-3 py-[7px] text-[13.5px] font-medium transition-colors",
+                  className={cx("group relative flex items-center gap-3 rounded-xl px-3 py-[7px] text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-300",
                     compact && "justify-center px-0",
-                    on ? "bg-white/[0.06] text-white" : "text-ink-2 hover:bg-white/[0.04] hover:text-white")}>
-                  {on && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-full" style={{ background: d.accent, boxShadow: `0 0 12px ${d.accent}` }} />}
-                  <span className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-colors", !on && "bg-white/[0.04] group-hover:bg-white/[0.07]")}
-                    style={on ? { background: `color-mix(in srgb, ${d.accent} 26%, transparent)` } : undefined}>
+                    on ? "text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_0_0_1px_rgb(168_174_232/0.10)]" : "text-ink-2 hover:bg-white/[0.04] hover:text-white")}
+                  style={on ? { background: `linear-gradient(90deg, color-mix(in srgb, ${d.accent} 20%, transparent), rgb(255 255 255 / 0.03) 70%)` } : undefined}>
+                  {on && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-full" style={{ background: d.accent, boxShadow: `0 0 14px ${d.accent}, 0 0 4px ${d.accent}` }} />}
+                  <span className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-[background-color,box-shadow] duration-300", !on && "bg-white/[0.04] group-hover:bg-white/[0.08]")}
+                    style={on ? { background: `linear-gradient(160deg, color-mix(in srgb, ${d.accent} 50%, transparent), color-mix(in srgb, ${d.accent} 16%, transparent))`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 16px -6px ${d.accent}` } : undefined}>
                     <Icon size={15} strokeWidth={1.9} className={on ? "text-white" : ""} />
                   </span>
                   {compact ? <span className="sr-only">{d.name}</span> : <span className="min-w-0 flex-1 truncate">{d.name}</span>}
@@ -76,7 +79,7 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
                       return (
                         <li key={m.href}>
                           <Link href={m.href} aria-current={active ? "page" : undefined}
-                            className={cx("flex items-center gap-2 rounded-lg px-2.5 py-[5px] text-[12.5px] transition-colors", active ? "bg-white/[0.06] font-semibold text-white" : "text-ink-3 hover:text-ink")}>
+                            className={cx("relative flex items-center gap-2 rounded-lg px-2.5 py-[5px] text-[12.5px] transition-colors", active ? "bg-white/[0.06] font-semibold text-white before:absolute before:-left-[13px] before:top-1/2 before:h-1.5 before:w-1.5 before:-translate-y-1/2 before:rounded-full before:bg-[var(--dept)] before:shadow-[0_0_8px_var(--dept)]" : "text-ink-3 hover:text-ink")}>
                             <span className="min-w-0 flex-1 truncate">{m.label}</span>
                             {m.href === "/aprovacoes" && pendingApprovals > 0 && <span aria-hidden className="rounded-full bg-rec px-1.5 text-[10.5px] font-bold text-white tabular">{pendingApprovals}</span>}
                           </Link>
@@ -107,16 +110,16 @@ export function DeptRail({ depts, pendingApprovals }: { depts: RailDept[]; pendi
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="bm-chrome fixed left-3 top-3.5 z-40 rounded-xl border border-line bg-panel/90 p-2 text-ink backdrop-blur lg:hidden" aria-label="Abrir menu">
+      <button type="button" onClick={() => setOpen(true)} className="bm-chrome fixed left-3 top-3.5 z-40 rounded-xl border border-line-strong bg-[rgb(10_12_32/0.85)] p-2 text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur transition-colors hover:border-motion-dark lg:hidden" aria-label="Abrir menu">
         <Menu size={20} />
       </button>
-      <aside className="bm-chrome fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-[rgb(7_11_24/0.86)] backdrop-blur-xl transition-[width] duration-300 lg:block" style={{ width: "var(--rail)" }}>
+      <aside className="bm-chrome fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-[linear-gradient(180deg,rgb(10_12_34/0.86),rgb(5_6_18/0.9))] shadow-[inset_-1px_0_0_rgb(190_196_255/0.05),20px_0_60px_-40px_rgb(0_0_0/0.9)] backdrop-blur-xl transition-[width] duration-300 lg:block" style={{ width: "var(--rail)" }}>
         {list(collapsed)}
       </aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="bm-enter absolute inset-y-0 left-0 w-72 border-r border-line bg-canvas">
+          <div className="absolute inset-0 bg-[rgb(2_3_8/0.7)] backdrop-blur-sm animate-[bm-fade_.25s_ease_both]" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[290px] border-r border-line-strong bg-[linear-gradient(180deg,#0A0C22,#04050E)] shadow-[30px_0_80px_-30px_rgb(0_0_0/0.95)] animate-[bm-drawer_.42s_var(--ease-out-expo)_both]">
             <button type="button" onClick={() => setOpen(false)} className="absolute right-3 top-5 text-ink-3" aria-label="Fechar menu"><X size={20} /></button>
             {list(false)}
           </aside>

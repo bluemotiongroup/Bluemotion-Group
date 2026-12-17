@@ -31,7 +31,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
       {phase === "em_analise" && <AutoRefresh seconds={5} />}
       <p className="text-sm text-ink-3"><Link href="/anuncie" className="hover:text-ink">Telas de LED</Link> / Reserva #{b.number}</p>
       <div className="rounded-[var(--radius-panel)] border border-line bg-panel p-5">
-        <p className="text-sm font-semibold text-motion" data-testid="fase">{ph.label}</p>
+        <p className="text-sm font-semibold text-motion-dark" data-testid="fase">{ph.label}</p>
         <p className="mt-1 text-sm text-ink-2">{ph.text}</p>
         {phase === "recusado" && review?.motivos?.length ? <ul className="mt-3 list-disc pl-5 text-sm text-rec">{review.motivos.map((m) => <li key={m}>{m}</li>)}</ul> : null}
         {phase === "aguardando_pagamento" && b.invoiceUrl && (

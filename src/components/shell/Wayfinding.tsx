@@ -37,9 +37,9 @@ export function RoomStrip() {
   const people = live.agents.filter((a) => a.zone === dept.zone);
   const busy = people.filter((a) => a.state === "working").length;
   return (
-    <div className="glass dept-line bm-enter mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-2.5" style={{ ["--dept" as string]: dept.accent }}>
+    <div className="glass dept-line bm-enter mb-7 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-2.5" style={{ ["--dept" as string]: dept.accent }}>
       <Link href={deptHome(dept.key)} className="flex min-w-0 items-center gap-2.5">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${dept.accent} 22%, transparent)` }}><Icon size={16} className="text-white" /></span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${dept.accent} 45%, transparent), color-mix(in srgb, ${dept.accent} 14%, transparent))`, boxShadow: `0 0 18px -6px ${dept.accent}` }}><Icon size={16} className="text-white" /></span>
         <span className="min-w-0">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">Sala</span>
           <span className="block truncate font-display text-[14px] font-semibold leading-tight text-ink">{dept.name}</span>
@@ -63,7 +63,7 @@ export function RoomStrip() {
           </span>
         </div>
       )}
-      <Link href={`/?sala=${dept.zone}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:border-[var(--dept)] hover:text-white">
+      <Link href={`/?sala=${dept.zone}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white/[0.03] px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 transition-[color,border-color,box-shadow] hover:border-[var(--dept)] hover:text-white hover:shadow-[0_0_20px_-8px_var(--dept)]">
         <Box size={14} />Ver a sala em 3D
       </Link>
     </div>
@@ -76,7 +76,7 @@ export function MainArea({ children }: { children: React.ReactNode }) {
   const { dept } = locate(path);
   const full = path === "/" || path === "/sede";
   return (
-    <main style={{ ["--dept" as string]: dept.accent }} className={full ? "relative h-[calc(100dvh-4rem)]" : "mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8"}>
+    <main style={{ ["--dept" as string]: dept.accent }} className={full ? "relative h-[calc(100dvh-4rem)]" : "mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9"}>
       {!full && <RoomStrip />}
       {children}
     </main>

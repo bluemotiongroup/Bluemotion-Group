@@ -30,7 +30,7 @@ export default async function HistoryAdjustments() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td + " whitespace-nowrap font-semibold"}>{monthLabel(r.competence)}</td>
-                  <td className={td}>{r.description}{r.projectId && <Link href={`/projetos/${r.projectId}`} className="block text-xs text-motion">{r.projectName}</Link>}<span className="block text-xs text-ink-3">{r.source}</span></td>
+                  <td className={td}>{r.description}{r.projectId && <Link href={`/projetos/${r.projectId}`} className="block text-xs text-motion-dark">{r.projectName}</Link>}<span className="block text-xs text-ink-3">{r.source}</span></td>
                   <td className={td + " text-ink-2"}>{r.category}</td>
                   <td className={td + " text-right"}>{r.withoutValue ? <span className="text-ink-3">sem valor</span> : <Money cents={r.expenseCents} strong />}</td>
                   {partners && <>

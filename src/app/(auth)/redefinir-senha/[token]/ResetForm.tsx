@@ -6,7 +6,7 @@ import { resetAction } from "./actions";
 
 export function ResetForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetAction, null);
-  if (state?.ok) return <div className="space-y-4"><FormMessage state={state} /><Link className="text-sm font-semibold text-motion" href="/login">Ir para o login</Link></div>;
+  if (state?.ok) return <div className="space-y-4"><FormMessage state={state} /><Link className="text-sm font-semibold text-motion-dark" href="/login">Ir para o login</Link></div>;
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="token" value={token} />

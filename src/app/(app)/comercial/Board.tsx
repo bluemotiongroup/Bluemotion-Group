@@ -66,7 +66,7 @@ export function Board({ columns, today, canEdit }: { columns: BoardColumn[]; tod
                       <div className="flex items-start gap-1.5">
                         {canEdit && <GripVertical size={14} className="mt-0.5 shrink-0 cursor-grab text-ink-3 opacity-0 group-hover:opacity-100" aria-hidden />}
                         <div className="min-w-0 flex-1">
-                          <Link href={`/comercial/${i.id}`} className="block text-sm font-semibold leading-snug hover:text-motion">{i.title}</Link>
+                          <Link href={`/comercial/${i.id}`} className="block text-sm font-semibold leading-snug hover:text-[#C4C6FF]">{i.title}</Link>
                           <p className="truncate text-[13px] text-ink-2">{i.companyName}</p>
                         </div>
                       </div>

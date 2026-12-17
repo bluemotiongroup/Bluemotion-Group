@@ -42,19 +42,19 @@ export function TaskList({ tasks, users, canAssign, showProject = true }: { task
           <div className="min-w-[200px] flex-1">
             <p className={cx("text-sm font-semibold", t.status === "done" && "line-through")}>
               {t.title}
-              {t.createdVia === "jarvis" && <Bot size={13} className="ml-1.5 inline text-motion" aria-label="Criada pelo Jarvis" />}
+              {t.createdVia === "jarvis" && <Bot size={13} className="ml-1.5 inline text-motion-dark" aria-label="Criada pelo Jarvis" />}
               {t.createdVia === "automation" && <Badge className="ml-1.5">automação</Badge>}
             </p>
             <p className="text-[13px] text-ink-2">
-              {showProject && t.projectId ? <Link href={`/projetos/${t.projectId}`} className="hover:text-motion">{t.projectName}</Link> : showProject ? (t.companyName ?? "Avulsa") : null}
+              {showProject && t.projectId ? <Link href={`/projetos/${t.projectId}`} className="hover:text-[#C4C6FF]">{t.projectName}</Link> : showProject ? (t.companyName ?? "Avulsa") : null}
               {t.dueDate && <span className={t.isOverdue ? "font-semibold text-rec" : ""}>{showProject ? " · " : ""}prazo {formatDate(t.dueDate)}{t.isOverdue && " (atrasada)"}</span>}
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Badge tone={PRIORITY_TONE[t.priority]}>{TASK_PRIORITY[t.priority]}</Badge>
           {canAssign ? (
             <SelectAction label={`Responsável por ${t.title}`} value={t.assigneeId ?? ""} action={updateTaskFieldAction.bind(null, t.id, "assigneeId")}
-              options={[{ value: "", label: "Sem responsável" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} className="h-8 w-40 rounded-[var(--radius-control)] border border-line-strong bg-panel px-2 text-[13px]" />
+              options={[{ value: "", label: "Sem responsável" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} className="field h-8 w-40 pl-2.5 text-[13px]" />
           ) : <span className="w-32 truncate text-[13px] text-ink-2">{t.assigneeName ?? "Sem responsável"}</span>}
           <SelectAction label={`Situação de ${t.title}`} value={t.status} action={updateTaskFieldAction.bind(null, t.id, "status")}
             options={Object.entries(TASK_STATUS).map(([value, label]) => ({ value, label }))} />

@@ -41,7 +41,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         <div className="min-w-0">
           <p className="text-sm text-ink-3"><Link href="/propostas" className="hover:text-ink">Propostas</Link> / #{p.number}</p>
           <h1 className="flex flex-wrap items-center gap-2 text-[26px] font-semibold leading-tight">{p.title}<Badge tone={PROPOSAL_TONE[p.status]}>{PROPOSAL_STATUS[p.status]}</Badge></h1>
-          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${full.company.id}`} className="font-semibold text-motion">{full.company.name}</Link>
+          <p className="mt-1 text-sm text-ink-2"><Link href={`/clientes/${full.company.id}`} className="font-semibold text-motion-dark">{full.company.name}</Link>
             {full.contact && ` · A/C ${full.contact.name}`}{full.createdByName && ` · Preparada por ${full.createdByName}${p.createdVia === "jarvis" ? " (com o Jarvis)" : ""}`}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -65,7 +65,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
           <div className="space-y-3">
             <p className="text-sm text-ink-2">Aguardando aprovação interna{pending ? ` desde ${formatDateTime(pending.createdAt)}` : ""}.{pending?.summary && ` ${pending.summary}.`}</p>
             {pending && canDecide && <DecisionButtons approve={decideAction.bind(null, pending.id, "approve")} reject={decideAction.bind(null, pending.id, "reject")} rejectLabel="Devolver para ajustes" rejectField="O que precisa mudar" />}
-            {pending && !canDecide && <p className="text-sm text-ink-3">Quem tem a permissão de aprovar propostas foi avisado na <Link className="font-semibold text-motion" href="/aprovacoes">central de aprovações</Link>.</p>}
+            {pending && !canDecide && <p className="text-sm text-ink-3">Quem tem a permissão de aprovar propostas foi avisado na <Link className="font-semibold text-motion-dark" href="/aprovacoes">central de aprovações</Link>.</p>}
           </div>
         )}
         {p.status === "approved" && (

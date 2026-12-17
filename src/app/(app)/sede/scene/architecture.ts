@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BUILDING, CEILING_H, ROOF_H, ZONES, computeWalls, type Desk, type ZoneKey } from "@/lib/hq-layout";
-import { StaticBuilder, textSprite, wordmarkTexture, type Mats } from "./common";
+import { StaticBuilder, textSprite, logoPlateTexture, type Mats } from "./common";
 import {
   acousticPanels, armchair, art, bookshelf, cabinet, chair, coffeeBar, coffeeTable, credenza, domePendant, editSuite, eventStage, floorLamp,
   meetingTable, monitorFrame, phoneBooth, plant, receptionDesk, rug, serverRack, sofa, studioSet, tallPlant, wallScreen, whiteboard, workDesk,
@@ -112,8 +112,9 @@ export function buildArchitecture(m: Mats, desks: Desk[], plannedKeys: Set<strin
     for (const sx of [-1, 1]) b.cyl(0.09, 0.09, 4.35, m.frame, sx * (w / 2 - 0.5), 2.17, zf + d - 0.5, 14);
     for (let i = 0; i < 6; i++) b.add(new THREE.CircleGeometry(0.08, 16), m.lightStrip, [-5 + i * 2, 4.335, zf + d / 2], [Math.PI / 2, 0, 0], undefined, FLAT);
     // letreiro na platibanda, sobre a marquise (acende à noite)
-    const signMat = new THREE.MeshStandardMaterial({ map: wordmarkTexture(false), transparent: true, emissive: new THREE.Color("#FFFFFF"), emissiveIntensity: 0, roughness: 0.4 });
-    signMat.emissiveMap = signMat.map; night.push({ mat: signMat, max: 0.9 });
+    // Letreiro luminoso: a logo oficial (wordmark branco) numa placa escura da marca
+    const signMat = new THREE.MeshStandardMaterial({ map: logoPlateTexture(1600, 400, { pad: 46, radius: 22, glow: true }), transparent: true, emissive: new THREE.Color("#FFFFFF"), emissiveIntensity: 0.12, roughness: 0.35 });
+    signMat.emissiveMap = signMat.map; night.push({ mat: signMat, max: 1.0 });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.65), signMat);
     sign.position.set(0, 5.05, zf + 0.29); dynamic.add(sign);
     lights.push({ x: 0, y: 4.0, z: zf + 3, zone: "recepcao", power: 0.5, warm: true });

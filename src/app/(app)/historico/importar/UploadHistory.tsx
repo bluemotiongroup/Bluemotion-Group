@@ -43,8 +43,8 @@ export function UploadHistory() {
         onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
         className={cx("flex cursor-pointer flex-col items-center gap-3 rounded-[var(--radius-panel)] border-2 border-dashed px-6 py-10 text-center",
           over ? "border-motion bg-motion-soft" : "border-line-strong bg-panel hover:border-motion/60")}>
-        <span className="rounded-full bg-motion-soft p-3 text-motion"><Upload size={24} /></span>
-        <p className="text-[15px] font-semibold">Arraste os arquivos CSV para cá ou <span className="text-motion underline underline-offset-2">escolha no computador</span></p>
+        <span className="rounded-full bg-motion-soft p-3 text-motion-dark"><Upload size={24} /></span>
+        <p className="text-[15px] font-semibold">Arraste os arquivos CSV para cá ou <span className="text-motion-dark underline underline-offset-2">escolha no computador</span></p>
         <p className="text-sm text-ink-2">Selecione todos de uma vez (bluemotion_projetos.csv, bluemotion_faturamentos.csv e os demais). Projetos e faturamentos são obrigatórios.</p>
         <input ref={input} type="file" multiple accept=".csv,text/csv" className="sr-only" aria-label="Arquivos CSV" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </div>

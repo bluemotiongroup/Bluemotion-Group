@@ -114,8 +114,8 @@ export default async function ClientProfile({ params }: { params: Promise<{ id: 
               { label: "Cadastrado em", value: formatDate(c.createdAt) },
             ]} />
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              {c.email && <a className="inline-flex items-center gap-1.5 text-motion" href={`mailto:${c.email}`}><Mail size={14} />{c.email}</a>}
-              {c.phone && <a className="inline-flex items-center gap-1.5 text-motion" href={`tel:${c.phone}`}><Phone size={14} />{c.phone}</a>}
+              {c.email && <a className="inline-flex items-center gap-1.5 text-motion-dark" href={`mailto:${c.email}`}><Mail size={14} />{c.email}</a>}
+              {c.phone && <a className="inline-flex items-center gap-1.5 text-motion-dark" href={`tel:${c.phone}`}><Phone size={14} />{c.phone}</a>}
               {c.website && <span className="inline-flex items-center gap-1.5 text-ink-2"><Globe size={14} />{c.website}</span>}
               {c.instagram && <span className="inline-flex items-center gap-1.5 text-ink-2"><AtSign size={14} />{c.instagram.replace(/^@/, "")}</span>}
             </div>
@@ -136,7 +136,7 @@ export default async function ClientProfile({ params }: { params: Promise<{ id: 
             )}
             {can(actor, "clients.create") && (
               <details className="border-t border-line px-5 py-3">
-                <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-motion"><Plus size={15} />Adicionar contato</summary>
+                <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-motion-dark"><Plus size={15} />Adicionar contato</summary>
                 <div className="pt-4"><ContactForm companyId={c.id} /></div>
               </details>
             )}

@@ -74,9 +74,11 @@ export function Player({ token, qrSvg, url, vertical }: { token: string; qrSvg: 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={ad.image} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
       ) : (
-        <div style={{ height: "100%", display: "flex", flexDirection: vertical ? "column" : "row", alignItems: "center", justifyContent: "center", gap: "4vmin", background: "linear-gradient(135deg,#0E1A3B,#1D4ED8)", color: "#fff", fontFamily: "Sora, sans-serif", padding: "5vmin", textAlign: vertical ? "center" : "left" }}>
+        <div style={{ height: "100%", display: "flex", flexDirection: vertical ? "column" : "row", alignItems: "center", justifyContent: "center", gap: "4vmin", background: "radial-gradient(120% 90% at 85% 10%, #2323BE 0%, #121262 38%, #04050E 78%)", color: "#fff", fontFamily: "Sora, sans-serif", padding: "5vmin", textAlign: vertical ? "center" : "left" }}>
           <div>
-            <p style={{ fontSize: "4vmin", opacity: 0.8, margin: 0 }}>bluemotion</p>
+            {/* Logo oficial (wordmark branco, para fundo escuro) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/bluemotion-logo.png" alt="Bluemotion marketing" style={{ width: "34vmin", height: "auto", display: "block", margin: vertical ? "0 auto 1vmin" : "0 0 1vmin" }} />
             <p style={{ fontSize: "9vmin", fontWeight: 700, lineHeight: 1.05, margin: "1vmin 0" }}>Sua marca<br />nesta tela</p>
             <p style={{ fontSize: "3.6vmin", margin: 0 }}>Reserve em minutos: {url}</p>
           </div>

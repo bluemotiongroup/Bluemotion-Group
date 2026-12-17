@@ -25,7 +25,7 @@ export default async function NewOpportunity({ searchParams }: { searchParams: P
   }
   return (
     <>
-      <PageHeader title="Nova oportunidade" subtitle={<>O cliente ainda não está cadastrado? <Link className="font-semibold text-motion" href="/clientes/novo">Cadastre-o primeiro</Link>.</>} />
+      <PageHeader title="Nova oportunidade" subtitle={<>O cliente ainda não está cadastrado? <Link className="font-semibold text-motion-dark" href="/clientes/novo">Cadastre-o primeiro</Link>.</>} />
       <Panel>
         <OpportunityForm companies={companies} contacts={contactRows} users={users}
           stages={stages.filter((s) => s.kind === "open").map((s) => ({ key: s.key, name: s.name }))} initial={{ companyId: valid }}

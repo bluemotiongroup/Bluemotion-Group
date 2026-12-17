@@ -44,12 +44,12 @@ export function UploadArea() {
         onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files?.[0]); }}
         className={cx("flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-panel)] border-2 border-dashed px-6 py-12 text-center transition-colors",
           over ? "border-motion bg-motion-soft" : "border-line-strong bg-panel hover:border-motion/60 hover:bg-canvas")}>
-        {pending ? <LoaderCircle size={34} className="animate-spin text-motion" /> : <span className="rounded-full bg-motion-soft p-3 text-motion"><Upload size={26} /></span>}
+        {pending ? <LoaderCircle size={34} className="animate-spin text-motion-dark" /> : <span className="rounded-full bg-motion-soft p-3 text-motion-dark"><Upload size={26} /></span>}
         {pending ? (
           <div><p className="font-semibold">Lendo {file}…</p><p className="text-sm text-ink-2">Reconhecendo colunas, clientes, responsáveis e status.</p></div>
         ) : (
           <div>
-            <p className="text-[15px] font-semibold">Arraste a planilha para cá ou <span className="text-motion underline underline-offset-2">escolha no computador</span></p>
+            <p className="text-[15px] font-semibold">Arraste a planilha para cá ou <span className="text-motion-dark underline underline-offset-2">escolha no computador</span></p>
             <p className="mt-1 text-sm text-ink-2">CSV, Excel (.xlsx) ou Excel antigo (.xls) · até 10 MB</p>
           </div>
         )}
@@ -57,9 +57,9 @@ export function UploadArea() {
       </div>
       {error && <p role="alert" className="mt-3 rounded-lg border border-rec/30 bg-rec-soft px-4 py-2.5 text-sm font-medium text-rec">{error}</p>}
       <ul className="mt-4 grid gap-2 text-[13px] text-ink-2 sm:grid-cols-3">
-        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion" />Pode ser a planilha que vocês já usam: as colunas são reconhecidas mesmo com nomes diferentes.</li>
-        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion" />Nada é gravado antes da sua conferência. Você revisa e corrige tudo na próxima tela.</li>
-        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion" />Projetos e clientes que já existem são identificados e nunca são sobrescritos.</li>
+        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion-dark" />Pode ser a planilha que vocês já usam: as colunas são reconhecidas mesmo com nomes diferentes.</li>
+        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion-dark" />Nada é gravado antes da sua conferência. Você revisa e corrige tudo na próxima tela.</li>
+        <li className="flex gap-2"><FileSpreadsheet size={16} className="mt-0.5 shrink-0 text-motion-dark" />Projetos e clientes que já existem são identificados e nunca são sobrescritos.</li>
       </ul>
     </div>
   );

@@ -6,7 +6,7 @@ import { ArrowRight, Crown, Footprints, Map as MapIcon, Maximize2, Minimize2, Mo
 import { ZONE_BY_KEY, zoneForDepartment, type ZoneKey } from "@/lib/hq-layout";
 import { ZONE_DESTINATION } from "@/lib/agency";
 import type { HeadquartersState } from "@/server/hq/state";
-import { Badge } from "@/components/ui";
+import { Badge, BrandLogo, Meter } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import { AGENT_STATE, CAPABILITY, TASK_STATUS, pct, usd } from "../empresa/labels";
 import { buildSede, type Mode, type SedeApi } from "./scene";
@@ -294,10 +294,10 @@ export default function Sede3D({ initial, greeting, focus, walk, allowed, experi
       {/* Abertura */}
       {intro && (
         <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-canvas via-canvas/20 to-transparent pb-16 text-center">
-          <p className="animate-[sede-in_1.4s_ease-out_both] font-display text-5xl font-bold tracking-tight text-white sm:text-6xl">bluemotion<span className="text-motion-dark">.</span></p>
+          <BrandLogo width={340} priority className="max-w-[78vw] animate-[sede-in_1.4s_ease-out_both] drop-shadow-[0_4px_30px_rgb(0_0_0/0.6)]" />
           <p className="mt-3 animate-[sede-in_1.4s_ease-out_0.5s_both] text-base text-ink-2">Bem-vindo à sede. Tudo o que você vê aqui está acontecendo de verdade.</p>
           <div className="mt-6 flex items-center gap-4 text-[13px]">
-            <button type="button" onClick={() => api.current?.skipIntro()} className="rounded-full bg-white px-4 py-1.5 font-semibold text-canvas hover:bg-white/90">Pular abertura</button>
+            <button type="button" onClick={() => api.current?.skipIntro()} className="btn btn-primary h-9 rounded-full px-5">Pular abertura</button>
             <label className="inline-flex items-center gap-2 text-ink-2"><input type="checkbox" checked={introOff} onChange={(e) => toggleIntroOff(e.target.checked)} />Não mostrar de novo</label>
           </div>
         </div>
@@ -310,10 +310,10 @@ export default function Sede3D({ initial, greeting, focus, walk, allowed, experi
       {xpSplash && !xp && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-canvas/70 text-center backdrop-blur-sm">
           <p className="eyebrow text-studio-ink">Bluemotion Experience</p>
-          <p className="mt-3 font-display text-5xl font-bold tracking-[-0.04em] text-white">Conheça a Bluemotion</p>
+          <p className="title-lunar mt-3 font-display text-5xl font-bold tracking-[-0.04em]">Conheça a Bluemotion</p>
           <p className="mt-3 max-w-md text-ink-2">Um voo pela sede, em tela cheia e com trilha sonora, pelos departamentos e pelas telas reais do sistema.</p>
           <div className="mt-7 flex gap-3">
-            <button type="button" onClick={startExperience} disabled={!ready} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[14px] font-semibold text-canvas hover:bg-white/90 disabled:opacity-60"><Play size={16} />{ready ? "Começar" : "Preparando a sede…"}</button>
+            <button type="button" onClick={startExperience} disabled={!ready} className="btn btn-primary h-11 rounded-full px-6 text-[14px]"><Play size={16} />{ready ? "Começar" : "Preparando a sede…"}</button>
             <button type="button" onClick={() => { setXpSplash(false); router.replace("/"); }} className="glass-strong rounded-full px-5 py-2.5 text-[14px] font-semibold text-white">Agora não</button>
           </div>
         </div>
@@ -423,7 +423,7 @@ function ZoneCard({ zone, state, agents, onAgent, onWalk, onEnter }: { zone: Zon
       {p.bars && p.bars.length > 0 && (
         <ul className="space-y-1.5 text-[12px]">
           {p.bars.map((b) => { const max = Math.max(1, ...p.bars!.map((x) => x.value)); return (
-            <li key={b.label} className="grid grid-cols-[110px_1fr_28px] items-center gap-2"><span className="truncate text-ink-2">{b.label}</span><span className="h-1.5 rounded-full bg-white/[0.06]"><span className="block h-1.5 rounded-full" style={{ width: `${(b.value / max) * 100}%`, background: z.accent }} /></span><b className="text-right text-ink">{b.value}</b></li>
+            <li key={b.label} className="grid grid-cols-[110px_1fr_28px] items-center gap-2"><span className="truncate text-ink-2">{b.label}</span><Meter value={b.value} max={max} color={z.accent} className="h-1.5" /><b className="text-right text-ink">{b.value}</b></li>
           ); })}
         </ul>
       )}

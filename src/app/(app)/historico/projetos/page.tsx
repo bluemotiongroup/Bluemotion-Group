@@ -35,7 +35,7 @@ export default async function HistoryProjects({ searchParams }: { searchParams: 
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id} className="hover:bg-canvas/60">
-                  <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-motion">{p.name}</Link><span className="block text-xs text-ink-3">{p.legacyCode} · <Link href={`/clientes/${p.companyId}`} className="hover:text-motion">{p.companyName}</Link> · {p.contractType}</span></td>
+                  <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-[#C4C6FF]">{p.name}</Link><span className="block text-xs text-ink-3">{p.legacyCode} · <Link href={`/clientes/${p.companyId}`} className="hover:text-[#C4C6FF]">{p.companyName}</Link> · {p.contractType}</span></td>
                   <td className={td + " whitespace-nowrap text-ink-2"}>{formatDate(p.startDate, { month: "short", year: "numeric" })}{p.dueDate ? ` – ${formatDate(p.dueDate, { month: "short", year: "numeric" })}` : " – em andamento"}</td>
                   <td className={td}><Badge tone={/recebido$/.test(p.historyStatus ?? "") ? "done" : /pendente|Previsto/.test(p.historyStatus ?? "") ? "pending" : /Estornado/.test(p.historyStatus ?? "") ? "rec" : "neutral"}>{p.historyStatus}</Badge></td>
                   <td className={td + " text-right"}><Money cents={p.fechado} strong /></td>

@@ -4,7 +4,7 @@ import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { getAttentionItems, getDashboard, type Period } from "@/server/modules/dashboard";
 import { can } from "@/server/auth/rbac";
-import { Panel, Stat, cx, ButtonLink, Notice } from "@/components/ui";
+import { Panel, Stat, cx, ButtonLink, Notice, Meter } from "@/components/ui";
 import { formatBRL, formatPercent, BUSINESS_LINES } from "@/lib/format";
 
 export const metadata = { title: "Painel executivo" };
@@ -48,8 +48,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {empty && (
         <Notice>
-          Ainda não há dados de operação. Comece cadastrando um cliente em <Link className="font-semibold text-motion" href="/clientes/novo">Clientes</Link>
-          {can(actor, "crm.edit") && <> ou abrindo uma oportunidade em <Link className="font-semibold text-motion" href="/comercial">Comercial</Link></>}. Todos os indicadores abaixo são calculados a partir do que for registrado no sistema.
+          Ainda não há dados de operação. Comece cadastrando um cliente em <Link className="font-semibold text-motion-dark" href="/clientes/novo">Clientes</Link>
+          {can(actor, "crm.edit") && <> ou abrindo uma oportunidade em <Link className="font-semibold text-motion-dark" href="/comercial">Comercial</Link></>}. Todos os indicadores abaixo são calculados a partir do que for registrado no sistema.
         </Notice>
       )}
 
@@ -80,12 +80,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </Panel>
 
           {d.commercial && (
-            <Panel title="Funil comercial" action={<Link href="/comercial" className="text-sm font-semibold text-motion">Abrir funil</Link>}>
+            <Panel title="Funil comercial" action={<Link href="/comercial" className="text-sm font-semibold text-motion-dark">Abrir funil</Link>}>
               <ol className="space-y-2.5">
                 {d.commercial.funnel.map((f) => (
                   <li key={f.name} className="grid grid-cols-[minmax(110px,170px)_1fr_auto] items-center gap-3 text-sm">
                     <span className="truncate text-ink-2">{f.name}</span>
-                    <span className="h-2 rounded-full bg-canvas"><span className="block h-2 rounded-full bg-motion" style={{ width: `${(f.n / maxFunnel) * 100}%`, minWidth: f.n ? 6 : 0 }} /></span>
+                    <Meter value={f.n} max={maxFunnel} minVisible={6} className="h-2" />
                     <span className="text-right tabular sm:w-32"><b className="font-semibold">{f.n}</b>{f.value !== null && f.n > 0 && <span className="hidden text-ink-3 sm:inline"> · {formatBRL(f.value)}</span>}</span>
                   </li>
                 ))}

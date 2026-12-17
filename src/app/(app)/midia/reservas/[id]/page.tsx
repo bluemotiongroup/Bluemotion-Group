@@ -39,9 +39,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             { label: "Telas", value: screens.map((s) => `${s.name} (${s.point})`).join("; ") },
             { label: "Valor", value: formatBRL(b.totalCents) },
             { label: "Pago", value: b.paidAt ? `${formatBRL(b.paidCents)} em ${formatDateTime(b.paidAt)}` : null },
-            { label: "Cobrança no Asaas", value: b.asaasPaymentId ? <a href={b.invoiceUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="text-motion underline">{b.asaasPaymentId}</a> : null },
+            { label: "Cobrança no Asaas", value: b.asaasPaymentId ? <a href={b.invoiceUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="text-motion-dark underline">{b.asaasPaymentId}</a> : null },
             { label: "Nota fiscal", value: b.invoiceStatus ? INVOICE[b.invoiceStatus] ?? b.invoiceStatus : null },
-            { label: "Cliente no CRM", value: b.companyId ? <Link href={`/clientes/${b.companyId}`} className="text-motion underline">abrir ficha</Link> : null },
+            { label: "Cliente no CRM", value: b.companyId ? <Link href={`/clientes/${b.companyId}`} className="text-motion-dark underline">abrir ficha</Link> : null },
             { label: "Termos aceitos", value: `versão ${b.termsVersion} em ${formatDateTime(b.acceptedTermsAt)}` },
           ]} />
         </Panel>

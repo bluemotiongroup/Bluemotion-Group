@@ -3,7 +3,7 @@ import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { can } from "@/server/auth/rbac";
 import { getHistoryOverview, periodFromYear } from "@/server/modules/history";
-import { ButtonLink, EmptyState, Notice, PageHeader, Panel, Stat, Table, td, th } from "@/components/ui";
+import { ButtonLink, EmptyState, Notice, PageHeader, Panel, Stat, Table, td, th, Meter } from "@/components/ui";
 import { formatBRL } from "@/lib/format";
 import { monthLabel } from "@/lib/history/datasets";
 import { HistoryTabs, Money, SmallTable, YearFilter, pct } from "./shared";
@@ -48,7 +48,7 @@ export default async function HistoryOverview({ searchParams }: { searchParams: 
         {o.range && <p className="text-sm text-ink-3">Dados de {monthLabel(o.range.from)} a {monthLabel(o.range.to)}</p>}
       </div>
       {o.issues.high > 0 && (
-        <div className="mb-5"><Notice tone="pending"><b>{o.issues.high} pontos de gravidade alta</b> aguardam conferência (possíveis duplicidades, erros de fórmula e estornos). Os números abaixo estão como na planilha, sem ajustes. <Link href="/historico/conferencia" className="font-semibold text-motion underline">Ver conferência</Link></Notice></div>
+        <div className="mb-5"><Notice tone="pending"><b>{o.issues.high} pontos de gravidade alta</b> aguardam conferência (possíveis duplicidades, erros de fórmula e estornos). Os números abaixo estão como na planilha, sem ajustes. <Link href="/historico/conferencia" className="font-semibold text-motion-dark underline">Ver conferência</Link></Notice></div>
       )}
 
       <Panel>
@@ -79,7 +79,7 @@ export default async function HistoryOverview({ searchParams }: { searchParams: 
                   <td className={td + " font-semibold whitespace-nowrap"}>{monthLabel(m.competence)}</td>
                   <td className={td}>
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-24 shrink-0 rounded-full bg-canvas"><span className="block h-2 rounded-full bg-motion" style={{ width: `${(m.faturado / max) * 100}%` }} /></span>
+                      <Meter value={m.faturado} max={max} className="h-2 w-24 shrink-0" />
                       <Money cents={m.faturado} strong />
                     </div>
                   </td>
@@ -101,7 +101,7 @@ export default async function HistoryOverview({ searchParams }: { searchParams: 
               <tbody>
                 {o.clients.slice(0, 10).map((c) => (
                   <tr key={c.id}>
-                    <td className={td}><Link href={`/clientes/${c.id}`} className="font-semibold hover:text-motion">{c.name}</Link><span className="block text-xs text-ink-3">{c.projects} projeto(s)</span></td>
+                    <td className={td}><Link href={`/clientes/${c.id}`} className="font-semibold hover:text-[#C4C6FF]">{c.name}</Link><span className="block text-xs text-ink-3">{c.projects} projeto(s)</span></td>
                     <td className={td + " text-right"}><Money cents={c.faturado} /></td>
                     <td className={td + " text-right"}><Money cents={c.recebido} /></td>
                     <td className={td + " text-right"}><Money cents={c.lucroBruto} /></td>
@@ -126,7 +126,7 @@ export default async function HistoryOverview({ searchParams }: { searchParams: 
               <tbody>
                 {b.rows.map((p) => (
                   <tr key={p.id}>
-                    <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-motion">{p.name}</Link><span className="block text-xs text-ink-3">{p.code} · {p.companyName}</span></td>
+                    <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-[#C4C6FF]">{p.name}</Link><span className="block text-xs text-ink-3">{p.code} · {p.companyName}</span></td>
                     <td className={td + " text-right"}><Money cents={p.faturado} /></td>
                     <td className={td + " text-right tabular"}>{pct(p.margem)}</td>
                   </tr>

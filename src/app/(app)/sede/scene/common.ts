@@ -8,8 +8,9 @@ import { foliage, sedeTex, type TexSet } from "./textures";
  * numa malha por material. Isso derruba o número de chamadas de desenho e mantém a sede leve em notebooks.
  */
 
-export const BRAND = "#2F5BFF";
-export const STUDIO = "#0E1A3B";
+export const BRAND = "#2E2EE0";
+/** Azul profundo da marca (o azul da logo, #1E1EAF, escurecido para fundos de tela). */
+export const STUDIO = "#121262";
 
 export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, repeat?: [number, number]) {
   const c = document.createElement("canvas");
@@ -35,20 +36,54 @@ export function skyTexture() {
   });
 }
 
-/** Logotipo em texto (wordmark), usado na recepção e na fachada. */
-export function wordmarkTexture(light = false) {
-  return canvasTexture(1024, 256, (ctx, w, h) => {
+/**
+ * Logo oficial da Bluemotion (arquivo original em /marca), usada nas telas e nos letreiros da sede.
+ * Carrega uma vez; quem desenhar antes do carregamento é chamado de novo quando a imagem chega.
+ * O wordmark da logo é branco: sempre vai sobre fundo escuro (placa), nunca recolorido.
+ */
+let logoImg: HTMLImageElement | null = null;
+const logoWaiting: ((img: HTMLImageElement) => void)[] = [];
+export function withLogo(draw: (img: HTMLImageElement) => void) {
+  if (logoImg && logoImg.complete && logoImg.naturalWidth) { draw(logoImg); return; }
+  logoWaiting.push(draw);
+  if (!logoImg) {
+    const img = new Image();
+    logoImg = img;
+    img.onload = () => { for (const f of logoWaiting.splice(0)) f(img); };
+    img.src = "/marca/bluemotion-logo.png";
+  }
+}
+/** Desenha a logo inteira dentro do retângulo (x, y, w, h), centralizada e sem distorcer. */
+export function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+/** Placa com a logo oficial: fundo escuro da marca e a logo centralizada (letreiros, totem, abrigo de ônibus). */
+export function logoPlateTexture(w: number, h: number, o: { pad?: number; radius?: number; glow?: boolean; tagline?: string } = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const ctx = c.getContext("2d")!;
+  const paint = (img?: HTMLImageElement) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.font = `700 150px "Sora Variable", Sora, Manrope, system-ui, sans-serif`;
-    ctx.textBaseline = "middle";
-    const text = "bluemotion";
-    const tw = ctx.measureText(text).width;
-    const x = (w - tw) / 2 - 20;
-    ctx.fillStyle = light ? "#FFFFFF" : STUDIO;
-    ctx.fillText(text, x, h / 2 + 6);
-    ctx.fillStyle = BRAND;
-    ctx.beginPath(); ctx.arc(x + tw + 34, h / 2 + 40, 18, 0, Math.PI * 2); ctx.fill();
-  });
+    const r = o.radius ?? 0;
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, r);
+    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#06071A"); g.addColorStop(1, STUDIO);
+    ctx.fillStyle = g; ctx.fill();
+    if (o.glow) { const rg = ctx.createRadialGradient(w * 0.2, h * 0.5, 0, w * 0.2, h * 0.5, Math.max(w, h) * 0.7); rg.addColorStop(0, "rgba(46,46,224,0.35)"); rg.addColorStop(1, "rgba(46,46,224,0)"); ctx.fillStyle = rg; ctx.fill(); }
+    const pad = o.pad ?? Math.min(w, h) * 0.14;
+    const tagH = o.tagline ? h * 0.12 : 0;
+    if (img) drawLogo(ctx, img, pad, pad, w - pad * 2, h - pad * 2 - tagH);
+    if (o.tagline) {
+      ctx.font = `600 ${Math.round(h * 0.045)}px "Manrope Variable", Manrope, system-ui, sans-serif`; ctx.fillStyle = "#C3C6F2"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(o.tagline, w / 2, h - pad - tagH / 2);
+    }
+    t.needsUpdate = true;
+  };
+  paint();
+  withLogo(paint);
+  return t;
 }
 
 export type Mats = ReturnType<typeof createMaterials>;

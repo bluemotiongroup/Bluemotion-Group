@@ -4,7 +4,7 @@ import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { listProjects } from "@/server/modules/projects";
 import { can } from "@/server/auth/rbac";
-import { Badge, Button, ButtonLink, EmptyState, Input, PageHeader, Table, Tabs, td, th } from "@/components/ui";
+import { Badge, Button, ButtonLink, EmptyState, Input, PageHeader, Table, Tabs, td, th, Meter } from "@/components/ui";
 import { BUSINESS_LINES, PROJECT_STATUS, formatBRL, formatDate } from "@/lib/format";
 
 export const metadata = { title: "Projetos" };
@@ -43,13 +43,13 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                 const total = p.openTasks + p.doneTasks;
                 return (
                   <tr key={p.id} className="hover:bg-canvas/60">
-                    <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-motion">{p.name}</Link><span className="block text-xs text-ink-3">#{p.number}{p.ownerName && ` · ${p.ownerName}`}</span></td>
-                    <td className={td}><Link href={`/clientes/${p.companyId}`} className="text-ink-2 hover:text-motion">{p.companyName}</Link></td>
+                    <td className={td}><Link href={`/projetos/${p.id}`} className="font-semibold hover:text-[#C4C6FF]">{p.name}</Link><span className="block text-xs text-ink-3">#{p.number}{p.ownerName && ` · ${p.ownerName}`}</span></td>
+                    <td className={td}><Link href={`/clientes/${p.companyId}`} className="text-ink-2 hover:text-[#C4C6FF]">{p.companyName}</Link></td>
                     <td className={td + " text-ink-2"}>{BUSINESS_LINES[p.businessLine]}</td>
                     <td className={td}><Badge tone={p.isLate ? "rec" : p.status === "done" ? "done" : p.status === "active" ? "motion" : "neutral"}>{p.isLate ? "Atrasado" : PROJECT_STATUS[p.status]}</Badge></td>
                     <td className={td}>
                       <div className="flex items-center gap-2">
-                        <span className="h-1.5 w-20 rounded-full bg-canvas"><span className="block h-1.5 rounded-full bg-done" style={{ width: total ? `${(p.doneTasks / total) * 100}%` : 0 }} /></span>
+                        <Meter value={p.doneTasks} max={total} color="var(--color-done)" className="h-1.5 w-20" />
                         <span className="text-[13px] tabular text-ink-2">{p.doneTasks}/{total}{p.overdueTasks > 0 && <b className="text-rec"> · {p.overdueTasks} atras.</b>}</span>
                       </div>
                     </td>

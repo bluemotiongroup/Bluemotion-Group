@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Compass, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
@@ -197,7 +198,7 @@ export function Experience({ api, state, shell, allowed, mode, onExplore, onExit
 
       {/* Tela real do sistema, atravessada pela câmera */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div ref={screenRef} className="absolute left-0 top-0 origin-top-left overflow-hidden bg-canvas opacity-0 shadow-[0_0_80px_rgb(61_102_245/0.45)]" style={{ willChange: "transform, opacity" }}>
+        <div ref={screenRef} className="absolute left-0 top-0 origin-top-left overflow-hidden bg-canvas opacity-0 shadow-[0_0_80px_rgb(46_46_224/0.5)]" style={{ willChange: "transform, opacity" }}>
           <iframe ref={frameRef} title="Tela real do sistema" className="h-full w-full border-0" tabIndex={-1} />
         </div>
       </div>
@@ -208,7 +209,7 @@ export function Experience({ api, state, shell, allowed, mode, onExplore, onExit
           {chapter === 0 && !ended && (
             <div className="pointer-events-none absolute inset-0 flex animate-[bm-title-out_12s_linear_both] flex-col items-center justify-center pb-[18vh] text-center">
               <p className="animate-[sede-in_2.4s_ease-out_0.8s_both] eyebrow text-studio-ink">Bluemotion apresenta</p>
-              <p className="mt-4 animate-[sede-in_2.6s_ease-out_1.6s_both] font-display text-6xl font-bold tracking-[-0.04em] text-white sm:text-7xl">bluemotion<span className="text-motion-dark">.</span></p>
+              <BrandLogo width={460} className="mt-5 max-w-[80vw] animate-[sede-in_2.6s_ease-out_1.6s_both] drop-shadow-[0_4px_40px_rgb(0_0_0/0.7)]" />
               <p className="mt-4 animate-[sede-in_2.4s_ease-out_2.6s_both] text-lg text-ink-2">Marketing · Audiovisual · Eventos · Tecnologia</p>
             </div>
           )}
@@ -235,11 +236,11 @@ export function Experience({ api, state, shell, allowed, mode, onExplore, onExit
           )}
           {ended && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgb(3_6_16/0.82)_0%,rgb(3_6_16/0.6)_45%,rgb(3_6_16/0.25)_80%)] text-center animate-[sede-in_1.6s_ease-out_both]">
-              <p className="font-display text-6xl font-bold tracking-[-0.04em] text-white sm:text-7xl">bluemotion<span className="text-motion-dark">.</span></p>
+              <BrandLogo width={440} className="max-w-[80vw] drop-shadow-[0_4px_40px_rgb(0_0_0/0.7)]" />
               <p className="mt-4 text-lg text-ink-2">Uma agência inteira, funcionando.</p>
               <p className="mt-2 text-[14px] text-ink-2">{state.agents.filter((a) => a.capability !== "planned").length} agentes de IA com ferramentas · {state.agents.filter((a) => a.state === "working").length} trabalhando agora · 11 departamentos</p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <button type="button" onClick={restart} className="rounded-full bg-white px-5 py-2 text-[14px] font-semibold text-canvas hover:bg-white/90">Assistir de novo</button>
+                <button type="button" onClick={restart} className="btn btn-primary h-10 rounded-full px-5 text-[14px]">Assistir de novo</button>
                 <button type="button" onClick={explore} className="glass-strong rounded-full px-5 py-2 text-[14px] font-semibold text-white">Explorar livremente</button>
                 <button type="button" onClick={exit} className="glass-strong rounded-full px-5 py-2 text-[14px] font-semibold text-white">Voltar ao sistema</button>
               </div>

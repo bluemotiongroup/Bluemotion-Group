@@ -44,7 +44,7 @@ export default async function HistoryIssues({ searchParams }: { searchParams: Pr
                   <td className={td + " align-top text-[13px]"}>
                     {(i.projectCodes ?? "").split(",").filter(Boolean).map((c) => {
                       const p = byCode.get(c.trim());
-                      return <span key={c} className="block">{p ? <Link href={`/projetos/${p.id}`} className="font-semibold text-motion">{c.trim()}</Link> : c.trim()}</span>;
+                      return <span key={c} className="block">{p ? <Link href={`/projetos/${p.id}`} className="font-semibold text-motion-dark">{c.trim()}</Link> : c.trim()}</span>;
                     })}
                   </td>
                   <td className={td + " text-right align-top"}>{i.amountCents ? <Money cents={i.amountCents} /> : "—"}</td>
