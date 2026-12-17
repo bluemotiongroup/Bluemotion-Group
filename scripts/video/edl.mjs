@@ -10,7 +10,7 @@ export const SEGS = [
   { key: "diretoria", T0: 31.0, T1: 50.0, bars: 5, card: { n: "02", title: "Diretoria", eyebrow: "Centro de comando", sub: "Jarvis, o CEO de IA, e o Agente de Estratégia", accent: "#3D66F5" } },
   { key: "comercial", T0: 67.0, T1: 87.0, bars: 5, card: { n: "03", title: "Comercial", eyebrow: "Prospecção, relacionamento e vendas", sub: "Agente Comercial e Agente de Inteligência de Mercado", accent: "#14B8A6" } },
   { key: "marketing", T0: 103.0, T1: 119.5, bars: 4, card: { n: "04", title: "Marketing", eyebrow: "Estratégia, conteúdo e campanhas", sub: "Agente de Marketing", accent: "#EC4899" } },
-  { key: "criacao", T0: 135.5, T1: 149.5, bars: 4, card: { n: "05", title: "Criação e design", eyebrow: "Identidade, peças e materiais das marcas", sub: "", accent: "#A855F7" } },
+  { key: "criacao", T0: 137.5, T1: 149.5, bars: 4, card: { n: "05", title: "Criação e design", eyebrow: "Identidade, peças e materiais das marcas", sub: "", accent: "#A855F7" } },
   { key: "estudio", T0: 168.0, T1: 177.0, bars: 3, card: { n: "06", title: "Estúdio audiovisual", eyebrow: "Gravações, edição e podcasts", sub: "Agente Audiovisual", accent: "#8B5CF6" } },
   { key: "eventos", T0: 213.0, T1: 231.0, bars: 5, card: { n: "07", title: "Eventos e Mídia LED", eyebrow: "Palco, som, luz, ativações e painéis de LED", sub: "Agente de Eventos e Agente de Mídia", accent: "#F97316" } },
   { key: "financeiro", T0: 249.0, T1: 262.0, bars: 4, card: { n: "08", title: "Financeiro", eyebrow: "Receitas, custos e rentabilidade", sub: "Agente Financeiro e Agente de Controladoria", accent: "#0EA5E9" } },
