@@ -2,9 +2,24 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [0.16.0] — 2026-12-17 — A sede na Faria Lima
 ### Adicionado
+- **Sede reconstruída na Av. Brigadeiro Faria Lima** (`docs/SEDE_FARIA_LIMA.md`): a agência ocupa o pavilhão de um empreendimento corporativo, com a avenida de seis pistas, canteiro central arborizado com ciclovia, calçadas, rua transversal com semáforo, ponto de ônibus, postes, torre do empreendimento atrás e dezenas de torres de vidro e concreto em volta (janelas acesas à noite).
+- **Trânsito e pedestres**: carros, SUVs e ônibus que seguem o veículo da frente e param no vermelho, faróis à noite; pedestres nas calçadas.
+- **Prédio novo**: pele de vidro do piso ao forro com brises de alumínio, platibanda, marquise com forro de madeira e letreiro iluminado, pé-direito de 4,2 m com forro em todas as salas (ripado, acústico com rasgos de luz ou preto aberto), pilares de concreto, parede ripada na recepção.
+- **Interiores redesenhados**: recepção executiva com sala de espera, sala de reuniões com vista para a avenida, ilha de edição no estúdio, plateia no palco, sala de servidores envidraçada, café com balcão completo, cabines telefônicas, estantes, quadros, tapetes e luminárias; mobiliário de alto padrão em todas as salas.
+- **Materiais físicos (PBR)** com relevo e rugosidade, em escala real (UV em metros), gerados pelo próprio código e servidos como arquivos (`scripts/sede-texturas.mjs`, `public/sede/tex/`).
+- **Sol na hora real de São Paulo** (`src/lib/solar.ts`), céu físico, noite com o brilho da cidade e estrelas, mapa de ambiente do céu, reflexo do entorno na fachada, sombras suaves, oclusão de ambiente (GTAO), bloom e SMAA; adaptação da exposição dentro e fora do prédio.
+- **Seletor de hora do dia** na barra da sede (Agora, Manhã, Meio-dia, Tarde, Fim de tarde, Pôr do sol, Noite).
+- **Qualidade automática** (alta, média, leve) conforme a placa de vídeo, descendo sozinha se ficar lento.
 - **Vídeo de apresentação** (`scripts/video/`): grava o voo da sede quadro a quadro, num relógio virtual, com letreiros, trilha original e cortes no compasso da música, e monta um MP4 1080p30. Ganchos de gravação na cena: `seek(t, keepMotion)`, `__bmOffice.brandPanels()` (tela da marca nos painéis) e `__bmOffice.setQuality()`.
+### Alterado
+- Agentes com proporções e movimentos mais naturais (cotovelos para digitar, respiração, troca de apoio, olhar em volta); aros de estado mais discretos na altura dos olhos.
+- Modo caminhar começa na praça e permite sair pela porta e andar pela calçada da avenida.
+- Bluemotion Experience refeita para o prédio novo: abre com voo sobre a avenida, cruza a sede só por corredores e portas, termina saindo pela porta principal e subindo sobre a Faria Lima; sempre na luz de fim de tarde.
+- Placas das portas dos corredores no alto da parede (salas frente a frente não se sobrepõem); telão da recepção cabe sob o forro.
+### Testes
+- `tests/unit/solar.test.ts` (posição do sol, luz do dia, hora de São Paulo); roteiro do filme: dentro do prédio a câmera fica abaixo do forro. 164 testes de unidade.
 
 ## [0.15.0] — 2026-12-16 — Bluemotion Experience
 ### Adicionado

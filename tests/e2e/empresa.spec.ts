@@ -7,6 +7,7 @@ const shot = (page: Page, name: string, fullPage = true) => page.screenshot({ pa
 const DB = process.env.E2E_DATABASE_URL ?? "postgres://postgres:devpass@localhost:5432/bluemotion_e2e";
 
 test("Empresa: organograma real, atribuição de tarefa, fila sem IA, ficha do agente, matriz de autonomia e sede digital 3D", async ({ page }) => {
+  test.setTimeout(240_000); // a sede 3D com a Faria Lima roda por software nos testes (sem placa de vídeo)
   await login(page);
   // A página inicial é a sede: na primeira visita da sessão há a abertura, que pode ser pulada
   const skipFirst = page.getByRole("button", { name: "Pular abertura" });

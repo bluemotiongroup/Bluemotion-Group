@@ -4,6 +4,8 @@ Pedido do proprietário em 16/12/2026: transformar o sistema numa sede 3D naveg�
 
 Endereço: **/** (a página inicial do sistema desde a 0.14.0). `/sede` e `/empresa/escritorio` levam para cá. Desde a 0.14.0 a sede é a interface de navegação do sistema inteiro: ver "Navegação da agência" abaixo e `docs/DESIGN_SYSTEM.md`.
 
+> **0.16.0:** a sede foi reconstruída na Faria Lima (entorno urbano, prédio com forro, materiais físicos, sol na hora real). Veja `docs/SEDE_FARIA_LIMA.md`.
+
 ## 0. Navegação da agência (0.14.0)
 | Departamento (sala) | Módulos |
 |---|---|

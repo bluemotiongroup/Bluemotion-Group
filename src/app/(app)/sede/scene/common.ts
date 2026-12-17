@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { foliage, sedeTex, type TexSet } from "./textures";
 
 /**
  * Base da cena da Sede: paleta de materiais (arquitetura corporativa, sem cara de jogo), texturas procedurais
@@ -23,48 +24,6 @@ export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingC
 
 /** Ruído suave determinístico (sem Math.random, para a sede ficar igual em toda abertura). */
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-
-export function woodTexture() {
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    const r = rng(7);
-    ctx.fillStyle = "#B88B5E"; ctx.fillRect(0, 0, w, h);
-    const plank = 64;
-    for (let y = 0; y < h; y += plank) {
-      const tone = 0.9 + r() * 0.2;
-      ctx.fillStyle = `rgb(${Math.round(184 * tone)},${Math.round(139 * tone)},${Math.round(94 * tone)})`;
-      ctx.fillRect(0, y, w, plank - 2);
-      for (let i = 0; i < 18; i++) {
-        ctx.strokeStyle = `rgba(90,58,30,${0.05 + r() * 0.07})`; ctx.lineWidth = 1 + r() * 2;
-        ctx.beginPath(); const yy = y + r() * plank; ctx.moveTo(0, yy); ctx.bezierCurveTo(w * 0.3, yy + (r() - 0.5) * 8, w * 0.7, yy + (r() - 0.5) * 8, w, yy); ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(60,40,20,0.35)"; ctx.fillRect(0, y + plank - 2, w, 2);
-      const cut = r() * w; ctx.fillRect(cut, y, 2, plank - 2);
-    }
-  }, [6, 6]);
-}
-
-export function concreteTexture() {
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    const r = rng(11);
-    ctx.fillStyle = "#D7DADF"; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) {
-      const g = 200 + Math.round(r() * 30);
-      ctx.fillStyle = `rgba(${g},${g},${g + 4},${0.15 + r() * 0.2})`;
-      const s = 1 + r() * 3; ctx.fillRect(r() * w, r() * h, s, s);
-    }
-    ctx.strokeStyle = "rgba(120,126,136,0.25)"; ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, w, h);
-  }, [10, 10]);
-}
-
-export function carpetTexture(hex: string) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    const r = rng(23);
-    ctx.fillStyle = hex; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4000; i++) { ctx.fillStyle = `rgba(0,0,0,${r() * 0.05})`; ctx.fillRect(r() * w, r() * h, 1, 1); }
-    for (let i = 0; i < 2000; i++) { ctx.fillStyle = `rgba(255,255,255,${r() * 0.05})`; ctx.fillRect(r() * w, r() * h, 1, 1); }
-  }, [8, 8]);
-}
 
 /** Fundo da cena: céu claro de fim de tarde, discreto. */
 export function skyTexture() {
@@ -94,49 +53,100 @@ export function wordmarkTexture(light = false) {
 
 export type Mats = ReturnType<typeof createMaterials>;
 
+/**
+ * Paleta de materiais físicos (PBR) da sede: cada superfície tem cor, relevo e rugosidade próprios.
+ * `userData.uvScale` = metros cobertos por uma repetição da textura; o StaticBuilder projeta as UVs em metros
+ * (piso de carvalho com réguas de 20 cm, carpete em placas de 50 cm, concreto em placas de 1,2 m...).
+ */
 export function createMaterials() {
-  const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
+  const std = (o: THREE.MeshStandardMaterialParameters, uvScale?: number) => { const mm = new THREE.MeshStandardMaterial(o); if (uvScale) mm.userData.uvScale = uvScale; return mm; };
+  const pbr = (t: TexSet, o: THREE.MeshStandardMaterialParameters, uvScale: number) => std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1, ...o }, uvScale);
+  const oakT = sedeTex("oak"), walnutT = sedeTex("walnutFloor"), concT = sedeTex("concrete"), corrT = sedeTex("corridor");
+  const slats = sedeTex("slats"), feltG = sedeTex("feltGray"), feltW = sedeTex("feltWarm"), feltB = sedeTex("feltBlue"), feltS = sedeTex("feltSage"), feltC = sedeTex("feltCharcoal");
+  const plasterW = sedeTex("plaster"), granite = sedeTex("granite"), marbleT = sedeTex("marble"), brushedT = sedeTex("brushed"), grassT = sedeTex("grass"), epoxyT = sedeTex("epoxy");
+  const leafTex = foliage();
   return {
-    ground: std({ color: "#1B2133", roughness: 1 }),
-    plaza: std({ color: "#7B8396", map: concreteTexture(), roughness: 0.9 }),
-    lawn: std({ color: "#4E6A4C", roughness: 1 }),
-    concrete: std({ color: "#FFFFFF", map: concreteTexture(), roughness: 0.82 }),
-    corridor: std({ color: "#ECEEF1", roughness: 0.55, metalness: 0.02 }),
-    wood: std({ color: "#FFFFFF", map: woodTexture(), roughness: 0.62 }),
-    carpetGray: std({ color: "#FFFFFF", map: carpetTexture("#C9CED6"), roughness: 1 }),
-    carpetBlue: std({ color: "#FFFFFF", map: carpetTexture("#B9C6E4"), roughness: 1 }),
-    studioFloor: std({ color: "#2B2F38", roughness: 0.7 }),
-    cyclorama: std({ color: "#F7F7F5", roughness: 0.95 }),
-    wall: std({ color: "#F3F4F6", roughness: 0.9 }),
-    /** Paredes sólidas ficam translúcidas na visão geral (raio X) e opacas quando se entra na sala. */
-    wallSolid: std({ color: "#EEF0F3", roughness: 0.9, transparent: true, opacity: 0.35 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: "#CFE0F2", roughness: 0.06, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide }),
-    frame: std({ color: "#2A2F3A", roughness: 0.35, metalness: 0.6 }),
-    steel: std({ color: "#AEB4BD", roughness: 0.3, metalness: 0.85 }),
-    deskTop: std({ color: "#F4F3F0", roughness: 0.38 }),
-    oak: std({ color: "#C9A27A", roughness: 0.5 }),
-    walnut: std({ color: "#6E4B32", roughness: 0.45 }),
-    graphite: std({ color: "#2B303A", roughness: 0.5, metalness: 0.2 }),
-    fabric: std({ color: "#3A4250", roughness: 0.95 }),
-    fabricWarm: std({ color: "#B79770", roughness: 0.92 }),
-    fabricBlue: std({ color: "#2D4A8A", roughness: 0.92 }),
-    leather: std({ color: "#5A3E2B", roughness: 0.55 }),
-    white: std({ color: "#FAFAFA", roughness: 0.6 }),
-    pot: std({ color: "#E5E2DD", roughness: 0.8 }),
-    potDark: std({ color: "#3B3F46", roughness: 0.7 }),
-    leaf: std({ color: "#3E7B4F", roughness: 0.85 }),
-    leafLight: std({ color: "#5E9B5B", roughness: 0.85 }),
-    bezel: std({ color: "#11151C", roughness: 0.4, metalness: 0.3 }),
-    lightPanel: std({ color: "#FFFFFF", emissive: new THREE.Color("#FFF6E8"), emissiveIntensity: 1.25, roughness: 0.4 }),
+    ground: std({ color: "#3C3F45", roughness: 1 }),
+    plaza: pbr(granite, { color: "#FFFFFF" }, 2.4),
+    lawn: pbr(grassT, { color: "#FFFFFF" }, 3),
+    concrete: pbr(concT, { color: "#FFFFFF" }, 2.4),
+    corridor: pbr(corrT, { color: "#FFFFFF" }, 2.4),
+    wood: pbr(oakT, { color: "#FFFFFF" }, 1.6),
+    walnutFloor: pbr(walnutT, { color: "#FFFFFF" }, 1.6),
+    carpetGray: pbr(sedeTex("carpetGray"), { color: "#FFFFFF", roughness: 1 }, 2),
+    carpetBlue: pbr(sedeTex("carpetBlue"), { color: "#FFFFFF" }, 2),
+    carpetCharcoal: pbr(sedeTex("carpetCharcoal"), { color: "#FFFFFF" }, 2),
+    studioFloor: pbr(epoxyT, { color: "#FFFFFF" }, 4),
+    cyclorama: std({ color: "#F4F4F2", roughness: 0.95 }),
+    wall: pbr(plasterW, { color: "#FFFFFF", roughness: 0.92 }, 2),
+    /** Caixa acústica do estúdio: feltro grafite (translúcida na visão do alto, para ver o set). */
+    wallSolid: pbr(feltC, { color: "#FFFFFF", transparent: true, opacity: 0.35 }, 1),
+    glass: new THREE.MeshPhysicalMaterial({ color: "#DCE8F2", roughness: 0.04, metalness: 0, transparent: true, opacity: 0.12, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 1, ior: 1.5 }),
+    /** Vidro da fachada: mais espesso, reflete o entorno (o mapa de reflexo é atualizado pela cena). */
+    facadeGlass: new THREE.MeshPhysicalMaterial({ color: "#B9CCD9", roughness: 0.03, metalness: 0.05, transparent: true, opacity: 0.22, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 1, ior: 1.52 }),
+    frame: std({ color: "#1F2228", roughness: 0.35, metalness: 0.75 }),
+    steel: pbr(brushedT, { color: "#FFFFFF", metalness: 0.9 }, 0.6),
+    deskTop: std({ color: "#F2F1EE", roughness: 0.42 }),
+    oak: pbr(sedeTex("veneerOak"), { color: "#FFFFFF" }, 1.8),
+    walnut: pbr(sedeTex("veneerWalnut"), { color: "#FFFFFF" }, 1.8),
+    graphite: std({ color: "#2A2E36", roughness: 0.5, metalness: 0.15 }),
+    fabric: pbr(feltG, { color: "#FFFFFF" }, 0.8),
+    fabricWarm: pbr(feltW, { color: "#FFFFFF" }, 0.8),
+    fabricBlue: pbr(feltB, { color: "#FFFFFF" }, 0.8),
+    fabricSage: pbr(feltS, { color: "#FFFFFF" }, 0.8),
+    leather: std({ color: "#7A4E30", roughness: 0.5, normalMap: feltW.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) }, 0.6),
+    leatherBlack: std({ color: "#1E1F22", roughness: 0.45, normalMap: feltG.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) }, 0.6),
+    white: std({ color: "#F2F2F0", roughness: 0.55 }),
+    /** Alumínio dos brises e da platibanda. */
+    alu: std({ color: "#B4B8BE", roughness: 0.38, metalness: 0.7 }),
+    pot: std({ color: "#D8D2C8", roughness: 0.85, normalMap: plasterW.normalMap }, 0.6),
+    potDark: std({ color: "#34373D", roughness: 0.7 }),
+    /** Folhagem em cartões com transparência (plantas e árvores). */
+    leaf: new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7, color: "#FFFFFF" }),
+    leafLight: new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7, color: "#C9E3BF" }),
+    stem: std({ color: "#5A4632", roughness: 0.9 }),
+    bezel: std({ color: "#0E1116", roughness: 0.35, metalness: 0.3 }),
+    lightPanel: std({ color: "#FFFFFF", emissive: new THREE.Color("#FFF4E2"), emissiveIntensity: 1.6, roughness: 0.4 }),
     /** Pendentes sobre as mesas: só aparecem na altura dos olhos (de cima, viram barras soltas no ar). */
-    pendant: std({ color: "#FFFFFF", emissive: new THREE.Color("#FFF6E8"), emissiveIntensity: 1.25, roughness: 0.4 }),
-    cord: std({ color: "#2A2F3A", roughness: 0.6 }),
-    brand: std({ color: BRAND, emissive: new THREE.Color(BRAND), emissiveIntensity: 0.8, roughness: 0.4 }),
+    pendant: std({ color: "#FFFFFF", emissive: new THREE.Color("#FFF2DD"), emissiveIntensity: 1.8, roughness: 0.4 }),
+    cord: std({ color: "#1F2228", roughness: 0.6 }),
+    brand: std({ color: BRAND, emissive: new THREE.Color(BRAND), emissiveIntensity: 1.2, roughness: 0.4 }),
     brandMatte: std({ color: BRAND, roughness: 0.5 }),
     studioNavy: std({ color: STUDIO, roughness: 0.6 }),
-    rack: std({ color: "#1A1F28", roughness: 0.45, metalness: 0.5 }),
+    rack: std({ color: "#15191F", roughness: 0.45, metalness: 0.55 }),
     coffee: std({ color: "#2A1D14", roughness: 0.4 }),
+    marble: pbr(marbleT, { color: "#FFFFFF" }, 1.6),
+    slats: pbr(slats, { color: "#FFFFFF" }, 0.96),
+    ceiling: pbr(plasterW, { color: "#F4F4F2", roughness: 0.95, side: THREE.FrontSide }, 2),
+    ceilingDark: std({ color: "#17191D", roughness: 0.9 }),
+    /** Rasgos de luz linear no forro (emissivos; a luz em si vem do rig de iluminação da cena). */
+    lightStrip: std({ color: "#FFFFFF", emissive: new THREE.Color("#FFF3E0"), emissiveIntensity: 2.2, roughness: 0.5 }),
+    concreteRaw: pbr(sedeTex("concreteRaw"), { color: "#FFFFFF", roughness: 0.9 }, 3),
+    stone: pbr(sedeTex("stone"), { color: "#FFFFFF" }, 1.2),
+    acoustic: pbr(feltG, { color: "#FFFFFF" }, 0.6),
+    rug: pbr(feltW, { color: "#E8E0D4" }, 1.2),
+    rugBlue: pbr(feltB, { color: "#FFFFFF" }, 1.2),
+    screenOff: std({ color: "#07090D", roughness: 0.15, metalness: 0.4 }),
+    ceramic: std({ color: "#F5F3EF", roughness: 0.3 }),
+    paper: std({ color: "#F4F1EA", roughness: 0.9 }),
+    chrome: std({ color: "#E6E8EB", roughness: 0.12, metalness: 1 }),
+    blackMatte: std({ color: "#141518", roughness: 0.6 }),
+    bookA: std({ color: "#7B3F2A", roughness: 0.8 }), bookB: std({ color: "#2D4A6B", roughness: 0.8 }), bookC: std({ color: "#C9B793", roughness: 0.8 }), bookD: std({ color: "#3E5A44", roughness: 0.8 }),
   };
+}
+
+/** UV em metros, projetada pela face dominante (piso/teto: x,z; paredes: ao longo da parede e altura). */
+export function worldUV(g: THREE.BufferGeometry, scale: number) {
+  const pos = g.getAttribute("position"), nor = g.getAttribute("normal");
+  if (!pos || !nor) return;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+    let u: number, v: number;
+    if (ay >= ax && ay >= az) { u = x; v = z; } else if (ax >= az) { u = z; v = y; } else { u = x; v = y; }
+    uv[i * 2] = u / scale; uv[i * 2 + 1] = v / scale;
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
 }
 
 /** Junta geometrias estáticas por material e cria uma malha por material no fim. */
@@ -160,8 +170,10 @@ export class StaticBuilder {
   build(): THREE.Group {
     const group = new THREE.Group();
     for (const [mat, geos] of this.parts) {
-      const merged = mergeGeometries(geos, false);
+      const merged = mergeGeometries(geos.map((g) => { if (!g.getAttribute("uv")) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.getAttribute("position").count * 2), 2)); return g; }), false);
       if (!merged) continue;
+      const sc = (mat as THREE.MeshStandardMaterial).userData?.uvScale as number | undefined;
+      if (sc) worldUV(merged, sc);
       merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, mat);
       const sh = this.shadows.get(mat)!;

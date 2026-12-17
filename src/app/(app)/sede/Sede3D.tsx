@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Crown, Footprints, Map as MapIcon, Maximize2, Minimize2, PanelLeft, PanelLeftClose, Play, X } from "lucide-react";
+import { ArrowRight, Crown, Footprints, Map as MapIcon, Maximize2, Minimize2, Moon, PanelLeft, PanelLeftClose, Play, Sun, X } from "lucide-react";
 import { ZONE_BY_KEY, zoneForDepartment, type ZoneKey } from "@/lib/hq-layout";
 import { ZONE_DESTINATION } from "@/lib/agency";
 import type { HeadquartersState } from "@/server/hq/state";
@@ -12,6 +12,7 @@ import { AGENT_STATE, CAPABILITY, TASK_STATUS, pct, usd } from "../empresa/label
 import { buildSede, type Mode, type SedeApi } from "./scene";
 import { STATE_COLOR } from "./scene/agents";
 import { Experience } from "./experience/Experience";
+import { TIME_LABEL, type TimePreset } from "./scene/sky";
 
 type Agent = HeadquartersState["agents"][number];
 const POLL_MS = 5000;
@@ -40,6 +41,9 @@ export default function Sede3D({ initial, greeting, focus, walk, allowed, experi
   const [zoneKey, setZoneKey] = useState<ZoneKey | null>(focus);
   const [mode, setModeState] = useState<Mode>("overview");
   const [ready, setReady] = useState(false);
+  // Hora do dia na sede (o sol segue o relógio de São Paulo em "Agora"); a escolha fica salva neste navegador
+  const [hora, setHora] = useState<TimePreset>(() => { try { const v = localStorage.getItem("bm-sede-hora"); return v && v in TIME_LABEL ? (v as TimePreset) : "agora"; } catch { return "agora"; } });
+  useEffect(() => { if (!ready) return; api.current?.setTime(hora); try { localStorage.setItem("bm-sede-hora", hora); } catch { /* sem armazenamento */ } }, [hora, ready]);
   const [intro, setIntro] = useState(false);
   const [introOff, setIntroOff] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
@@ -256,6 +260,13 @@ export default function Sede3D({ initial, greeting, focus, walk, allowed, experi
           <ModeButton active={mode === "walk"} onClick={() => api.current?.setMode(mode === "walk" ? "overview" : "walk")} icon={<Footprints size={15} />} label="Caminhar" />
           <ModeButton active={zoneKey === "diretoria" && mode === "overview"} onClick={() => chooseZone("diretoria")} icon={<Crown size={15} />} label="Diretoria" />
           <ModeButton active={full} onClick={toggleFull} icon={full ? <Minimize2 size={15} /> : <Maximize2 size={15} />} label={full ? "Sair da tela cheia" : "Tela cheia"} />
+          <label className="ml-1 inline-flex items-center gap-1.5 rounded-full py-1.5 pl-3 pr-1 text-[12px] font-semibold text-ink-2 hover:text-white">
+            {hora === "noite" ? <Moon size={14} aria-hidden /> : <Sun size={14} aria-hidden />}
+            <span className="sr-only">Hora do dia</span>
+            <select aria-label="Hora do dia" value={hora} onChange={(e) => setHora(e.target.value as TimePreset)} className="cursor-pointer rounded-full bg-transparent py-0.5 pr-1 text-[12px] font-semibold text-ink outline-none [&>option]:bg-[#0C1329]">
+              {(Object.keys(TIME_LABEL) as TimePreset[]).map((k) => <option key={k} value={k}>{TIME_LABEL[k]}</option>)}
+            </select>
+          </label>
         </div>
       )}
       {!intro && !film && mode === "walk" && (

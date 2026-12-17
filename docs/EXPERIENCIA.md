@@ -2,6 +2,8 @@
 
 Apresentação cinematográfica da Bluemotion **dentro do sistema**, gravada em tempo real na própria sede 3D. Não é vídeo, site nem produto à parte: usa a mesma cena, os mesmos agentes, as mesmas salas e as mesmas telas do BLUEMOTION OS.
 
+> **0.16.0:** o filme passou para o prédio novo na Faria Lima. A abertura é um voo de drone sobre a avenida; as passagens entre salas são só por corredores e portas (o prédio agora tem forro); o final sai pela porta principal e sobe sobre a avenida. O filme roda sempre na luz de fim de tarde e volta à hora escolhida ao sair.
+
 ## Como abrir
 - Na sede (página inicial), botão **Conheça a Bluemotion** no cartão de boas-vindas.
 - No menu, **Recepção › Conheça a Bluemotion** (`/?experiencia=1`): abre a sede com o convite "Começar". O navegador só libera som depois de um clique, por isso o filme começa no clique.

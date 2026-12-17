@@ -32,63 +32,104 @@ class Figure {
   root = new THREE.Group();
   pelvis = new THREE.Group();
   torso: THREE.Mesh; head: THREE.Mesh;
-  armL = new THREE.Group(); armR = new THREE.Group();
+  armL = new THREE.Group(); armR = new THREE.Group(); foreL = new THREE.Group(); foreR = new THREE.Group();
   thighL = new THREE.Group(); thighR = new THREE.Group(); kneeL = new THREE.Group(); kneeR = new THREE.Group();
   halo: THREE.Mesh; chip: THREE.Mesh; label: THREE.Sprite; labelBase = new THREE.Vector3();
   topMat: THREE.MeshStandardMaterial; baseTop: THREE.Color;
   pickables: THREE.Object3D[] = [];
 
+  /**
+   * Figura humana estilizada com proporções reais (1,74 m): tronco afunilado com ombros, pescoço, cabeça
+   * menor, braços com cotovelo (para digitar de verdade), pernas com joelho e sapatos. Roupas em tons sóbrios,
+   * com um toque da cor do departamento; cabelos curtos, médios ou presos conforme a semente.
+   */
   constructor(key: string, name: string, accent: string, seed: number) {
-    const skin = new THREE.MeshStandardMaterial({ color: SKIN[seed % SKIN.length], roughness: 0.65 });
-    const hair = new THREE.MeshStandardMaterial({ color: HAIR[(seed * 3) % HAIR.length], roughness: 0.8 });
-    this.baseTop = new THREE.Color(accent).lerp(new THREE.Color("#F8FAFC"), 0.15 + (seed % 3) * 0.12);
-    this.topMat = new THREE.MeshStandardMaterial({ color: this.baseTop.clone(), roughness: 0.75 });
-    const pants = new THREE.MeshStandardMaterial({ color: seed % 2 ? "#2B303A" : "#3B3F4A", roughness: 0.8 });
-    const shoe = new THREE.MeshStandardMaterial({ color: "#16181D", roughness: 0.5 });
+    const skin = new THREE.MeshStandardMaterial({ color: SKIN[seed % SKIN.length], roughness: 0.6 });
+    const hair = new THREE.MeshStandardMaterial({ color: HAIR[(seed * 3) % HAIR.length], roughness: 0.75 });
+    const neutral = ["#F4F4F2", "#DCE3EC", "#2B3445", "#5B6270", "#1F2329", "#C9BBA4", "#E9E4DA"][(seed * 5) % 7];
+    this.baseTop = new THREE.Color(neutral).lerp(new THREE.Color(accent), 0.16);
+    this.topMat = new THREE.MeshStandardMaterial({ color: this.baseTop.clone(), roughness: 0.82 });
+    const pants = new THREE.MeshStandardMaterial({ color: ["#22262E", "#3A3F4A", "#2F3B52", "#6B6558"][seed % 4], roughness: 0.85 });
+    const shoe = new THREE.MeshStandardMaterial({ color: seed % 3 ? "#16181D" : "#5A3E2B", roughness: 0.45 });
 
     this.root.add(this.pelvis);
-    this.pelvis.position.y = 0.92;
-    this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.4, 6, 16), this.topMat);
-    this.torso.position.y = 0.34; this.torso.scale.set(1, 1, 0.72); this.pelvis.add(this.torso);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 10), skin); neck.position.y = 0.64; this.pelvis.add(neck);
-    this.head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 18), skin); this.head.position.y = 0.77; this.head.scale.set(0.92, 1.05, 0.98); this.pelvis.add(this.head);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.122, 24, 12, 0, Math.PI * 2, 0, Math.PI * (seed % 2 ? 0.55 : 0.62)), hair);
-    hairCap.rotation.x = -0.25; this.head.add(hairCap);
-    for (const [arm, sx] of [[this.armL, -1], [this.armR, 1]] as const) {
-      arm.position.set(sx * 0.235, 0.53, 0);
-      const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.46, 4, 10), this.topMat); a.position.y = -0.27; arm.add(a);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), skin); hand.position.y = -0.55; arm.add(hand);
+    this.pelvis.position.y = 0.95;
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.165, 0.2, 18), pants); hips.position.y = 0.0; hips.scale.z = 0.68; this.pelvis.add(hips);
+    this.torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.52, 20), this.topMat);
+    this.torso.position.y = 0.34; this.torso.scale.set(1, 1, 0.62); this.pelvis.add(this.torso);
+    for (const sx of [-1, 1]) { const sh = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), this.topMat); sh.position.set(sx * 0.19, 0.57, 0); sh.scale.set(1, 0.85, 0.9); this.pelvis.add(sh); }
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.1, 12), skin); neck.position.y = 0.66; this.pelvis.add(neck);
+    this.head = new THREE.Mesh(new THREE.SphereGeometry(0.102, 28, 20), skin); this.head.position.y = 0.79; this.head.scale.set(0.9, 1.12, 1.0); this.pelvis.add(this.head);
+    const style = seed % 3;
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.108, 24, 14, 0, Math.PI * 2, 0, Math.PI * (style === 1 ? 0.62 : 0.5)), hair);
+    hairCap.rotation.x = -0.3; this.head.add(hairCap);
+    if (style === 1) { const back = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.12, 4, 10), hair); back.position.set(0, -0.06, -0.06); this.head.add(back); }
+    if (style === 2) { const bun = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), hair); bun.position.set(0, 0.04, -0.105); this.head.add(bun); }
+    for (const [arm, fore, sx] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as const) {
+      arm.position.set(sx * 0.215, 0.55, 0);
+      const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.24, 4, 10), this.topMat); up.position.y = -0.15; arm.add(up);
+      fore.position.y = -0.3; arm.add(fore);
+      const lo = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.22, 4, 10), this.topMat); lo.position.y = -0.13; fore.add(lo);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 8), skin); hand.position.y = -0.28; hand.scale.set(0.8, 1.1, 0.55); fore.add(hand);
       this.pelvis.add(arm);
     }
     for (const [thigh, knee, sx] of [[this.thighL, this.kneeL, -1], [this.thighR, this.kneeR, 1]] as const) {
-      thigh.position.set(sx * 0.1, 0, 0);
-      const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.3, 4, 10), pants); t.position.y = -0.21; thigh.add(t);
-      knee.position.y = -0.43; thigh.add(knee);
-      const s = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.3, 4, 10), pants); s.position.y = -0.21; knee.add(s);
-      const f = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), shoe); f.position.set(0, -0.45, 0.05); knee.add(f);
+      thigh.position.set(sx * 0.09, -0.04, 0);
+      const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.32, 4, 10), pants); t.position.y = -0.22; thigh.add(t);
+      knee.position.y = -0.45; thigh.add(knee);
+      const sh = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.32, 4, 10), pants); sh.position.y = -0.21; knee.add(sh);
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.14, 4, 8), shoe); f.rotation.x = Math.PI / 2; f.position.set(0, -0.44, 0.05); knee.add(f);
       this.pelvis.add(thigh);
     }
     this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.userData.agentKey = key; this.pickables.push(o); } });
 
-    this.halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 40), new THREE.MeshBasicMaterial({ color: STATE_COLOR.idle, transparent: true, opacity: 0.9, depthWrite: false }));
-    this.halo.rotation.x = -Math.PI / 2; this.halo.position.y = 0.03; this.root.add(this.halo);
-    this.chip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), new THREE.MeshStandardMaterial({ color: STATE_COLOR.idle, emissive: new THREE.Color(STATE_COLOR.idle), emissiveIntensity: 0.9 }));
-    this.chip.position.y = 2.02; this.root.add(this.chip);
+    this.halo = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 48), new THREE.MeshBasicMaterial({ color: STATE_COLOR.idle, transparent: true, opacity: 0.8, depthWrite: false }));
+    this.halo.rotation.x = -Math.PI / 2; this.halo.position.y = 0.02; this.root.add(this.halo);
+    this.chip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 10), new THREE.MeshStandardMaterial({ color: STATE_COLOR.idle, emissive: new THREE.Color(STATE_COLOR.idle), emissiveIntensity: 0.9 }));
+    this.chip.position.y = 2.0; this.root.add(this.chip);
     this.label = textSprite(name, { height: 0.32, bg: "rgba(14,26,59,0.9)", color: "#FFFFFF" });
-    this.label.position.y = 2.32; this.label.visible = false; this.root.add(this.label);
+    this.label.position.y = 2.28; this.label.visible = false; this.root.add(this.label);
     this.labelBase.copy(this.label.scale);
   }
 
-  /** Poses. t: tempo; k: intensidade 0..1 do ciclo de caminhada. */
-  stand() { this.pelvis.position.y = 0.92; this.pelvis.rotation.x = 0; for (const l of [this.thighL, this.thighR, this.kneeL, this.kneeR]) l.rotation.x = 0; this.armL.rotation.set(0, 0, 0.06); this.armR.rotation.set(0, 0, -0.06); this.head.rotation.set(0, 0, 0); }
-  sit() { this.pelvis.position.y = 0.52; this.pelvis.rotation.x = 0; this.thighL.rotation.x = this.thighR.rotation.x = -Math.PI / 2; this.kneeL.rotation.x = this.kneeR.rotation.x = Math.PI / 2; this.head.rotation.set(0, 0, 0); this.armL.rotation.set(0, 0, 0.06); this.armR.rotation.set(0, 0, -0.06); }
+  private reset() {
+    this.pelvis.rotation.set(0, 0, 0); this.head.rotation.set(0, 0, 0); this.torso.scale.y = 1;
+    for (const l of [this.thighL, this.thighR, this.kneeL, this.kneeR, this.foreL, this.foreR]) l.rotation.set(0, 0, 0);
+    this.armL.rotation.set(0, 0, 0.07); this.armR.rotation.set(0, 0, -0.07);
+    this.foreL.rotation.x = this.foreR.rotation.x = -0.12;
+  }
+  /** Em pé. ph (opcional) anima a respiração, a troca de apoio e o olhar em volta. */
+  stand(ph?: number) {
+    this.reset(); this.pelvis.position.set(0, 0.95, 0);
+    if (ph !== undefined) {
+      this.torso.scale.y = 1 + Math.sin(ph * 1.6) * 0.012;
+      const shift = Math.sin(ph * 0.35) * 0.025;
+      this.pelvis.position.x = shift; this.pelvis.rotation.z = -shift * 1.2;
+      this.thighL.rotation.z = shift * 1.2; this.thighR.rotation.z = shift * 1.2;
+      this.head.rotation.y = Math.sin(ph * 0.27) * 0.45 * Math.max(0, Math.sin(ph * 0.11));
+    }
+  }
+  sit() {
+    this.reset(); this.pelvis.position.set(0, 0.55, 0);
+    this.thighL.rotation.x = this.thighR.rotation.x = -Math.PI / 2; this.kneeL.rotation.x = this.kneeR.rotation.x = Math.PI / 2;
+  }
+  /** Sentado digitando: antebraços para a frente, mãos no teclado, pequenas variações. */
+  type(ph: number) {
+    this.sit();
+    this.armL.rotation.x = -0.35; this.armR.rotation.x = -0.35; this.armL.rotation.z = 0.12; this.armR.rotation.z = -0.12;
+    this.foreL.rotation.x = -1.15 + Math.sin(ph * 11) * 0.06; this.foreR.rotation.x = -1.15 + Math.cos(ph * 12.5) * 0.06;
+    this.head.rotation.x = 0.12 + Math.sin(ph * 0.9) * 0.04; this.head.rotation.y = Math.sin(ph * 0.4) * 0.12;
+    this.torso.scale.y = 1 + Math.sin(ph * 1.5) * 0.008;
+  }
   walk(t: number) {
-    this.stand();
-    const s = Math.sin(t * 7.5);
-    this.thighL.rotation.x = s * 0.55; this.thighR.rotation.x = -s * 0.55;
-    this.kneeL.rotation.x = Math.max(0, -s) * 0.7; this.kneeR.rotation.x = Math.max(0, s) * 0.7;
-    this.armL.rotation.x = -s * 0.45; this.armR.rotation.x = s * 0.45;
-    this.pelvis.position.y = 0.92 + Math.abs(Math.cos(t * 7.5)) * 0.03;
+    this.reset(); this.pelvis.position.set(0, 0.95, 0);
+    const s = Math.sin(t * 7.2);
+    this.thighL.rotation.x = s * 0.5; this.thighR.rotation.x = -s * 0.5;
+    this.kneeL.rotation.x = Math.max(0, -s) * 0.75; this.kneeR.rotation.x = Math.max(0, s) * 0.75;
+    this.armL.rotation.x = -s * 0.38; this.armR.rotation.x = s * 0.38;
+    this.foreL.rotation.x = -0.25 - Math.max(0, s) * 0.3; this.foreR.rotation.x = -0.25 - Math.max(0, -s) * 0.3;
+    this.pelvis.position.y = 0.95 + Math.abs(Math.cos(t * 7.2)) * 0.025;
+    this.pelvis.rotation.y = s * 0.06; this.torso.rotation.y = -s * 0.05;
   }
   setColor(state: string) {
     const c = new THREE.Color(STATE_COLOR[state] ?? STATE_COLOR.idle);
@@ -239,21 +280,18 @@ export class AgentsLayer {
         f.root.rotation.y = e.desk.rotY;
         const ph = t + e.seed;
         if (seated) {
-          f.sit();
-          if (s === "working") {
-            f.armL.rotation.x = -1.05 + Math.sin(ph * 11) * 0.06; f.armR.rotation.x = -1.05 + Math.cos(ph * 12) * 0.06;
-            f.head.rotation.x = 0.15 + Math.sin(ph * 0.9) * 0.05;
-          } else if (s === "error") { f.pelvis.rotation.x = 0.28; f.head.rotation.x = 0.5; f.armL.rotation.x = f.armR.rotation.x = -0.4; }
+          if (s === "working") f.type(ph);
+          else { f.sit(); if (s === "error") { f.pelvis.rotation.x = 0.28; f.head.rotation.x = 0.5; f.armL.rotation.x = f.armR.rotation.x = -0.4; f.foreL.rotation.x = f.foreR.rotation.x = -0.9; } }
         } else {
-          f.stand();
-          f.torso.scale.y = 1 + Math.sin(ph * 1.6) * 0.01;
-          if (s === "waiting_approval" || s === "blocked") { f.armR.rotation.x = -2.6; f.armR.rotation.z = -0.2; f.head.rotation.x = -0.1; }
+          f.stand(ph);
+          if (s === "waiting_approval" || s === "blocked") { f.armR.rotation.x = -2.6; f.armR.rotation.z = -0.2; f.foreR.rotation.x = -0.3; f.head.rotation.x = -0.1; }
           f.root.rotation.y = e.desk.rotY + Math.PI / 2.4; // de pé, voltado para dentro da sala
         }
       }
       // Pulso do aro: âmbar respira; vermelho pisca; demais fixos.
       const hm = f.halo.material as THREE.MeshBasicMaterial;
-      hm.opacity = s === "error" ? (Math.sin(t * 6) > 0 ? 0.95 : 0.25) : s === "waiting_approval" || s === "blocked" ? 0.55 + Math.sin(t * 3) * 0.35 : 0.85;
+      const haloK = this.walkMode ? 0.55 : 1; // na altura dos olhos o aro fica discreto
+      hm.opacity = haloK * (s === "error" ? (Math.sin(t * 6) > 0 ? 0.95 : 0.25) : s === "waiting_approval" || s === "blocked" ? 0.55 + Math.sin(t * 3) * 0.35 : 0.8);
       f.chip.visible = s !== "idle";
       const focused = e.agent.key === this.selected || e.agent.key === this.hovered;
       const near = this.showAllLabels || camera.position.distanceTo(f.root.position) < 11;

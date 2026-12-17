@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Texturas e imagens fixas da sede: mudam só a cada versão; o navegador guarda por uma semana
+      { source: "/sede/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
       // O player das telas de LED pode ser aberto dentro do software da tela (que às vezes usa moldura/iframe).
       { source: "/tela/:path*", headers: [{ key: "X-Frame-Options", value: "ALLOWALL" }, { key: "Content-Security-Policy", value: securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value.replace("frame-ancestors 'self'", "frame-ancestors *") }] },
     ];

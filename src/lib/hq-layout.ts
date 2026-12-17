@@ -41,7 +41,11 @@ export const CORRIDOR_S = 8.5;
 export const SPINE_W = -34.5;
 export const SPINE_E = 34.5;
 export const DOOR_W = 2.2;
-export const WALL_H = 3.2;
+/** Pé-direito livre (do piso ao forro): as divisórias vão até o forro, como num escritório de verdade. */
+export const CEILING_H = 4.2;
+export const WALL_H = CEILING_H;
+/** Altura externa do pavilhão (forro + entreforro + platibanda). */
+export const ROOF_H = 5.4;
 
 const BRAND = "#2F5BFF";
 
@@ -70,7 +74,7 @@ export const ZONES: Zone[] = [
   { key: "convivencia", name: "Convivência", x0: -36, x1: -14, z0: 10, z1: 24, accent: "#EAB308", departments: [], social: true,
     door: { x: -25, z: CORRIDOR_S, inside: { x: -25, z: 11.4 }, wall: "n" }, panel: { x: -18.6, y: 2.0, z: 10.45, w: 5.4, h: 2.8, rotY: 0 } },
   { key: "recepcao", name: "Recepção", x0: -14, x1: 14, z0: 10, z1: 24, accent: BRAND, departments: [], social: true,
-    door: { x: 0, z: CORRIDOR_S, inside: { x: 0, z: 11.4 }, wall: "n" }, panel: { x: 0, y: 2.6, z: 10.45, w: 10.5, h: 4.2, rotY: 0 } },
+    door: { x: 0, z: CORRIDOR_S, inside: { x: 0, z: 11.4 }, wall: "n" }, panel: { x: 0, y: 2.35, z: 10.45, w: 9.6, h: 3.4, rotY: 0 } },
   { key: "reunioes", name: "Sala de reuniões", x0: 14, x1: 26, z0: 10, z1: 24, accent: "#6366F1", departments: [], social: true,
     door: { x: 17, z: CORRIDOR_S, inside: { x: 17, z: 11.4 }, wall: "n" }, panel: { x: 25.55, y: 1.9, z: 17, w: 4.8, h: 2.6, rotY: -Math.PI / 2 } },
   { key: "operacoes", name: "Operações", x0: 26, x1: 36, z0: 10, z1: 24, accent: "#64748B", departments: ["operacoes", "qualidade", "compras", "patrimonio", "rh"],

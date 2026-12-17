@@ -1,13 +1,17 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { BUILDING, ZONES, ZONE_BY_KEY, collide, computeDesks, computeWalls, type ZoneKey } from "@/lib/hq-layout";
+import { BUILDING, ROOF_H, ZONES, ZONE_BY_KEY, collide, computeDesks, computeWalls, type ZoneKey } from "@/lib/hq-layout";
+import { SIDEWALK_NEAR } from "@/lib/faria-lima";
 import type { HeadquartersState } from "@/server/hq/state";
-import { createMaterials, disposeTree, skyTexture, textSprite } from "./common";
+import { createMaterials, disposeTree, textSprite } from "./common";
 import { buildArchitecture } from "./architecture";
 import { LivePanel } from "./panels";
 import { AgentsLayer } from "./agents";
-import { CinemaPost } from "./cinema-post";
+import { CinemaPost, type Quality } from "./cinema-post";
+import { configureTextures, lightTextures } from "./textures";
+import { buildCity } from "./city";
+import { Traffic, paintSignals } from "./traffic";
+import { SkyRig, presetDate, type TimePreset } from "./sky";
 import { Director, type Frame } from "@/lib/experience/director";
 import type { Cue, Dive, Key } from "@/lib/experience/tour";
 
@@ -19,6 +23,9 @@ export type SedeApi = {
   setMode(m: Mode): void;
   walkInto(key: ZoneKey): void;
   skipIntro(): void;
+  /** Hora do dia na sede (o sol e as luzes seguem o relógio de São Paulo em "agora"). */
+  setTime(p: TimePreset): void;
+  quality(): Quality;
   dispose(): void;
   /** Bluemotion Experience: o voo de câmera cinematográfico pela sede (ver lib/experience). */
   cinema: CinemaApi;
@@ -51,48 +58,83 @@ type Callbacks = {
 };
 
 const HOME = { pos: new THREE.Vector3(-6, 71, 78), target: new THREE.Vector3(-6, 0, 0) };
+
+/**
+ * Nível de qualidade pela placa de vídeo: renderização por software (sem GPU) fica no leve; celulares e telas de
+ * toque, no médio; o resto começa no alto e desce sozinho se ficar lento. `localStorage["bm-sede-qualidade"]` força um nível.
+ */
+function detectQuality(renderer: THREE.WebGLRenderer): Quality {
+  try { const f = localStorage.getItem("bm-sede-qualidade"); if (f === "alta" || f === "media" || f === "leve") return f; } catch { /* sem armazenamento */ }
+  const gl = renderer.getContext();
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).toLowerCase();
+  if (/swiftshader|llvmpipe|software|basic render/.test(name)) return "leve";
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  if (coarse || Math.min(window.innerWidth, window.innerHeight) < 600) return "media";
+  return "alta";
+}
 const EYE = 1.65;
 
 export function buildSede(container: HTMLDivElement, initial: HeadquartersState, cb: Callbacks, opts: { intro: boolean; doorLabels: Partial<Record<ZoneKey, string>> }): SedeApi {
+  const T0 = performance.now(), timings: Record<string, number> = {};
+  const mark = (k: string) => { timings[k] = Math.round(performance.now() - T0); };
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  const quality = detectQuality(renderer);
+  renderer.setPixelRatio(quality === "leve" ? 1 : Math.min(window.devicePixelRatio, quality === "alta" ? 1.75 : 1.25));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMappingExposure = 0.7;
+  renderer.shadowMap.enabled = quality !== "leve"; // sem placa de vídeo, sombras custam mais do que valem
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  configureTextures({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), big: quality === "alta" ? 1024 : 512 });
+  lightTextures(quality === "leve");
   renderer.domElement.setAttribute("aria-hidden", "true");
   renderer.domElement.style.touchAction = "none";
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog("#0B1230", 110, 250);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.62;
-
-  // Luz de fim de tarde: céu frio, luz interna quente, telas brilhando
-  scene.add(new THREE.HemisphereLight("#B7C6F0", "#3B3550", 0.95));
-  const sun = new THREE.DirectionalLight("#FFE4C4", 1.9);
-  sun.position.set(-34, 58, 42);
-  sun.target.position.set(0, 0, 0);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera as THREE.OrthographicCamera;
-  sc.left = -56; sc.right = 56; sc.top = 46; sc.bottom = -46; sc.near = 1; sc.far = 160;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  scene.add(sun, sun.target);
+  scene.fog = new THREE.Fog("#A9B8C8", 180, 900);
 
   // Sede
   const mats = createMaterials();
+  mark("materiais");
   const deskInput = initial.agents.map((a) => ({ key: a.key, department: a.department, area: initial.departments.find((d) => d.slug === a.department)?.area }));
   const desks = computeDesks(deskInput);
   const planned = new Set(initial.agents.filter((a) => a.capability === "planned").map((a) => a.key));
   const arch = buildArchitecture(mats, desks, planned);
-  scene.add(arch.group);
+  scene.add(arch.group, arch.ceilings);
+  mark("arquitetura");
+  // Entorno: a Faria Lima, o trânsito e os pedestres
+  const city = buildCity(mats, quality);
+  scene.add(city.group);
+  mark("cidade");
+  const traffic = new Traffic(quality);
+  scene.add(traffic.group);
+  // Céu, sol e luzes conforme a hora de São Paulo
+  const rig = new SkyRig(renderer, scene, arch.lights, quality);
+  let timePreset: TimePreset = "agora";
+  let filmPrevTime: TimePreset | null = null;
+  let lastTimeUpdate = -1e9;
+  const nightMats = [...city.night, ...arch.night];
+  const applyTime = () => {
+    const { night } = rig.setTime(presetDate(timePreset));
+    const lit = THREE.MathUtils.smoothstep(night, 0.2, 0.85);
+    for (const n of nightMats) n.mat.emissiveIntensity = lit * n.max;
+    (city.pools.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.smoothstep(night, 0.4, 1) * 0.5;
+    traffic.setNight(night);
+  };
+  applyTime();
+  mark("ceu");
+  // Reflexos do entorno no vidro da fachada (nível alto): uma câmera cúbica na praça, atualizada a cada poucos segundos
+  let cubeRT: THREE.WebGLCubeRenderTarget | null = null, cubeCam: THREE.CubeCamera | null = null, lastCube = -1e9;
+  if (quality === "alta") {
+    cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+    cubeCam = new THREE.CubeCamera(1, 900, cubeRT);
+    cubeCam.position.set(0, 3, BUILDING.z1 + 6);
+    scene.add(cubeCam);
+    mats.facadeGlass.envMap = cubeRT.texture;
+  }
   const walls = computeWalls();
   const plannedTags: THREE.Sprite[] = [];
   arch.group.traverse((o) => { if (o.userData.plannedTag) plannedTags.push(o as THREE.Sprite); });
@@ -119,9 +161,10 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const label = opts.doorLabels[z.key];
     if (!label) continue;
     const sign = textSprite(`${label}  ›`, { height: 0.34, bg: "rgba(10,16,36,0.88)", color: "#FFFFFF", weight: 600 });
-    const into = { x: z.door.inside.x - z.door.x, z: z.door.inside.z - z.door.z };
-    const l = Math.hypot(into.x, into.z) || 1;
-    sign.position.set(z.door.x - (into.x / l) * 0.35, 2.75, z.door.z - (into.z / l) * 0.35);
+    // Placa no alto da parede, junto ao vão da porta, do lado do corredor (salas frente a frente não se sobrepõem)
+    const wallZ = z.door.wall === "s" ? z.z1 : z.z0;
+    const toCorr = Math.sign(z.door.z - wallZ) || 1;
+    sign.position.set(z.door.x, 3.05, wallZ + toCorr * 0.12);
     sign.userData.doorZone = z.key;
     sign.renderOrder = 5;
     scene.add(sign); doors.push(sign);
@@ -133,7 +176,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   let state = initial;
 
   // Câmera e controles
-  const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 600);
+  const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.12, 3600);
   camera.position.copy(opts.intro ? new THREE.Vector3(0, 2.4, BUILDING.z1 + 46) : HOME.pos);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.copy(opts.intro ? new THREE.Vector3(0, 3, BUILDING.z1) : HOME.target);
@@ -146,7 +189,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   let capturing = false; // gerando imagem fixa de uma sala (ver capture)
   // Modo cinema (Bluemotion Experience)
   let cine: { director: Director; t: number; playing: boolean; exploring: boolean; cues: Cue[]; roll: number; yaw: number | null; frame: Frame; fov: number } | null = null;
-  let post: CinemaPost | null = null;
+  const post = new CinemaPost(renderer, scene, camera, container.clientWidth, container.clientHeight, quality);
   let fly: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; start: number; dur: number; done?: () => void } | null = null;
   const flyTo = (to: THREE.Vector3, target: THREE.Vector3, dur = 1100, done?: () => void) => { fly = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: target, start: performance.now(), dur, done }; };
 
@@ -180,7 +223,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     mode = m;
     if (m === "walk") {
       controls.enabled = false;
-      const start = new THREE.Vector3(0, EYE, BUILDING.z1 + 3);
+      const start = new THREE.Vector3(0, EYE, BUILDING.z1 + 8);
       yaw = Math.PI; pitch = -0.04;
       flyTo(start, start.clone().add(new THREE.Vector3(0, 0, -1)), 900);
     } else {
@@ -268,13 +311,13 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-    post?.setSize(w, h);
+    post.setSize(w, h);
   });
   resize.observe(container);
 
   const timer = new THREE.Timer();
   timer.connect(document);
-  let frame = 0, ready = false, doorOpen = 0;
+  let frame = 0, ready = false, doorOpen = 0, adapt = 0;
   const look = new THREE.Vector3();
   const loop = () => {
     frame = requestAnimationFrame(loop);
@@ -320,16 +363,37 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
         const nx = camera.position.x + (Math.sin(yaw) * fwd - Math.cos(yaw) * side) * sp;
         const nz = camera.position.z + (Math.cos(yaw) * fwd + Math.sin(yaw) * side) * sp;
         const p = collide({ x: nx, z: nz }, 0.35, walls);
-        camera.position.set(Math.max(BUILDING.x0 - 12, Math.min(BUILDING.x1 + 12, p.x)), EYE, Math.max(BUILDING.z0 + 0.5, Math.min(BUILDING.z1 + 20, p.z)));
+        // Dá para sair pela porta principal e andar pela praça e pela calçada da Faria Lima (sem descer para a pista)
+        camera.position.set(Math.max(-120, Math.min(120, p.x)), EYE, Math.max(BUILDING.z0 - 12, Math.min(SIDEWALK_NEAR.z1 - 0.6, p.z)));
       }
-      look.set(camera.position.x + Math.sin(yaw) * Math.cos(pitch), EYE + Math.sin(pitch), camera.position.z + Math.cos(yaw) * Math.cos(pitch));
+      look.set(camera.position.x + Math.sin(yaw) * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + Math.cos(yaw) * Math.cos(pitch));
       camera.lookAt(look);
     }
     if (mode === "overview" && !fly && !filming) controls.update();
+    // Forros só de baixo: acima do telhado a sede aparece em corte (como uma maquete), com o sol entrando nas salas
+    arch.ceilings.visible = camera.position.y < ROOF_H + 0.6;
+    // Hora do dia: "agora" acompanha o relógio (a cada 30 s); trânsito e semáforos andam sempre
+    const nowMs = performance.now();
+    if (timePreset === "agora" && nowMs - lastTimeUpdate > 30_000) { lastTimeUpdate = nowMs; applyTime(); }
+    traffic.tick(dt);
+    paintSignals(city.signals, traffic.signal);
+    if (cubeCam && cubeRT && nowMs - lastCube > 4000 && !document.hidden) {
+      lastCube = nowMs;
+      const vis = arch.ceilings.visible; arch.ceilings.visible = true;
+      mats.facadeGlass.visible = false; // o próprio vidro não entra no reflexo (evita realimentação)
+      cubeCam.update(renderer, scene);
+      mats.facadeGlass.visible = true;
+      cubeRT.texture.needsPMREMUpdate = true;
+      arch.ceilings.visible = vis;
+    }
+    // Adaptação do olho: dentro do prédio (sob o forro) a exposição sobe, como a vista se acostuma à luz interna
+    const inside = camera.position.y < ROOF_H && camera.position.x > BUILDING.x0 && camera.position.x < BUILDING.x1 && camera.position.z > BUILDING.z0 && camera.position.z < BUILDING.z1 ? 1 : 0;
+    adapt += (inside - adapt) * Math.min(1, dt * 1.5);
+    renderer.toneMappingExposure = rig.exposure * (1 + adapt * (0.9 - rig.night * 0.5));
     // Paredes de alvenaria (estúdio) em raio X na visão de cima; opacas de perto.
     mats.wallSolid.opacity = camera.position.y > 10 ? 0.3 : 1;
     mats.wallSolid.transparent = camera.position.y > 10;
-    mats.pendant.visible = mats.cord.visible = camera.position.y < 6;
+    mats.pendant.visible = mats.cord.visible = camera.position.y < ROOF_H + 0.6;
     // Nomes das salas: só na visão de cima, crescendo com a distância para continuarem legíveis.
     const labelGrow = THREE.MathUtils.clamp(camera.position.y / 26, 1, 3);
     for (const [k, l] of arch.labels) { l.visible = mode === "overview" && !filming && camera.position.y > 34; l.scale.copy(labelBase.get(k)!).multiplyScalar(labelGrow); }
@@ -356,9 +420,9 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       for (const leaf of arch.entryDoors) leaf.position.x = leaf.userData.closedX + Math.sign(leaf.userData.closedX) * doorOpen * 2.7;
     }
     agents.tick(t, dt, camera);
-    if (cine && post) post.render(dt, t, cine.exploring ? camera.position.distanceTo(controls.target) : camera.position.distanceTo(cine.frame.look));
+    if (post.active) post.render(dt, t, cine ? (cine.exploring ? camera.position.distanceTo(controls.target) : camera.position.distanceTo(cine.frame.look)) : 10);
     else renderer.render(scene, camera);
-    if (!ready) { ready = true; cb.onReady(); }
+    if (!ready) { ready = true; mark("primeiro-quadro"); cb.onReady(); }
     if (introFrames >= 0 && introActive && ++introFrames === 3) startIntro();
   };
   loop();
@@ -375,6 +439,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     agents.group.visible = false; agents.arcs.visible = false;
     for (const d of doors) d.visible = false;
     for (const [, l] of arch.labels) l.visible = false;
+    for (const tg of plannedTags) tg.visible = false;
     for (const [, lp] of panels) lp.blank();
     mats.pendant.visible = mats.cord.visible = target !== "aerea";
     mats.wallSolid.transparent = false; mats.wallSolid.opacity = 1;
@@ -384,14 +449,18 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     if (target === "aerea") {
       camera.fov = 34; camera.position.set(-38, 44, 74); camera.lookAt(-2, 0, -2);
     } else {
+      // Foto de interior na altura dos olhos: logo depois da porta, num canto, olhando para o painel da sala
       const z = ZONE_BY_KEY.get(target)!;
-      const cx = (z.x0 + z.x1) / 2, cz = (z.z0 + z.z1) / 2, rw = z.x1 - z.x0, rd = z.z1 - z.z0;
-      if (target === "estudio") mats.wallSolid.transparent = true, mats.wallSolid.opacity = 0.0;
-      camera.fov = 40; camera.position.set(cx - rw * 0.12, rd * 0.62 + 3, z.z1 + rd * 0.42); camera.lookAt(cx + rw * 0.04, 0.3, cz - rd * 0.06);
+      const ix = z.door.inside.x - z.door.x, iz = z.door.inside.z - z.door.z, il = Math.hypot(ix, iz) || 1;
+      const side = (z.door.x - z.x0) > (z.x1 - z.door.x) ? -1 : 1; // desloca para o lado com mais sala
+      const px = THREE.MathUtils.clamp(z.door.inside.x + side * 1.2, z.x0 + 0.8, z.x1 - 0.8);
+      const pz = z.door.inside.z + (iz / il) * 0.3;
+      camera.fov = 36; camera.position.set(px, 1.62, pz); camera.lookAt(z.panel.x, 1.55, z.panel.z);
     }
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-    return renderer.domElement.toDataURL("image/jpeg", 0.86);
+    arch.ceilings.visible = target !== "aerea" && camera.position.y < ROOF_H + 0.6;
+    if (post.active) { post.setSize(w, h); post.render(0, 0, 10); } else renderer.render(scene, camera);
+    return renderer.domElement.toDataURL("image/jpeg", 0.88);
   };
 
   (window as unknown as { __bmOffice?: unknown }).__bmOffice = {
@@ -410,7 +479,18 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     /** Gravação: painéis com a tela neutra da marca (como nas imagens das salas). */
     brandPanels: () => { branded = true; for (const [, lp] of panels) lp.blank(); },
     /** Gravação quadro a quadro: fixa a qualidade da fotografia (o relógio da gravação não mede a máquina). */
-    setQuality: (q: "alta" | "media" | "leve") => post?.lock(q),
+    setQuality: (q: "alta" | "media" | "leve") => post.lock(q),
+    setTime: (p: TimePreset) => { timePreset = p; applyTime(); },
+    quality: () => post.quality,
+    night: () => rig.night,
+    timings: () => ({ ...timings }),
+    /** Revisão/gravação: põe a câmera num ponto olhando para outro (modo caminhar, sem limites da órbita). */
+    eye: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+      fly = null; introActive = false;
+      if (mode !== "walk") { mode = "walk"; controls.enabled = false; cb.onMode("walk"); }
+      camera.position.set(x, y, z);
+      yaw = Math.atan2(tx - x, tz - z); pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z));
+    },
   };
 
   const projectCorners = (mesh: THREE.Mesh, w: number, h: number) => {
@@ -428,13 +508,16 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       controls.enabled = false;
       const director = new Director(keysList);
       cine = { director, t: 0, playing: true, exploring: false, cues: [], roll: 0, yaw: null, frame: director.frame(0), fov: camera.fov };
-      if (!post) post = new CinemaPost(renderer, scene, camera, container.clientWidth, container.clientHeight);
+      post.setFilm(true);
+      // O filme é sempre na luz dourada do fim de tarde; ao sair, volta a hora escolhida
+      filmPrevTime = timePreset; timePreset = "fim-de-tarde"; applyTime();
     },
     stop() {
       if (!cine) return;
       camera.fov = cine.fov; camera.up.set(0, 1, 0); camera.updateProjectionMatrix();
       cine = null;
-      post?.dispose(); post = null;
+      post.setFilm(false);
+      if (filmPrevTime) { timePreset = filmPrevTime; filmPrevTime = null; applyTime(); }
       controls.enabled = true;
       flyTo(HOME.pos.clone(), HOME.target.clone(), 1400);
     },
@@ -479,6 +562,8 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     setMode,
     walkInto,
     skipIntro,
+    setTime(p) { timePreset = p; applyTime(); },
+    quality: () => post.quality,
     dispose() {
       cancelAnimationFrame(frame);
       timer.dispose();
@@ -489,10 +574,12 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("dblclick", onDbl);
       controls.dispose();
-      post?.dispose();
+      post.dispose();
       agents.dispose();
+      traffic.dispose();
+      rig.dispose();
+      cubeRT?.dispose();
       disposeTree(scene);
-      envRT.dispose(); pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       delete (window as unknown as { __bmOffice?: unknown }).__bmOffice;

@@ -61,3 +61,9 @@ Testes de carga (painel e funil com milhares de registros), avaliação automát
 - `tests/e2e/experiencia.spec.ts` (projeto "empresa", Chrome com SwiftShader) — começa pelo botão da sede; câmera andando; trilha com nível de áudio acima de zero; pausar parado e continuar andando; próximo e anterior capítulo; os 8 mergulhos com os rótulos certos; o quadro mostra `/diretoria` e `/comercial` reais carregados; som desligado e ligado; exploração livre com escolha da sala do Estúdio e "Entrar em…"; volta ao filme; cartão final; "Voltar ao sistema" devolve a sede e o menu; Recepção › Conheça a Bluemotion → Começar → Sair volta para `/`. Evidências `evidence/e2e/experiencia-*.png`.
 - **Não testado aqui:** a qualidade alta com placa de vídeo real (o teste roda em renderização por software, na qualidade leve) e o som ouvido em caixas.
 
+## Sede na Faria Lima (0.16.0) — resultado em 17/12/2026
+- `tests/unit/solar.test.ts`: sol a pino no solstício de verão, a ~43° ao norte no inverno, nascente a leste, abaixo do horizonte à meia-noite, direção na cena (+z norte, -x leste), curva de luz do dia e hora de São Paulo.
+- `tests/unit/experiencia.test.ts`: novo caso, dentro do prédio a câmera do filme fica 30 cm abaixo do forro; os demais (paredes, velocidade, mergulhos) continuam passando com o roteiro novo.
+- Revisão visual por capturas no nível alto (forçado): fachada, praça, avenida, recepção, salas, corredores, pôr do sol e noite.
+- **Não testado aqui:** desempenho real com placa de vídeo (os testes de navegador rodam por software, no nível leve).
+

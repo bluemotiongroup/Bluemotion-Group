@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { BUILDING, WALL_H, computeDesks, computeWalls, type Wall } from "@/lib/hq-layout";
+import { BUILDING, CEILING_H, WALL_H, computeDesks, computeWalls, type Wall } from "@/lib/hq-layout";
 import { AGENTS } from "@/server/ai/agents/definitions";
 import { SCENES, buildTour } from "@/lib/experience/tour";
 import { Director } from "@/lib/experience/director";
@@ -52,6 +52,16 @@ describe("Bluemotion Experience — roteiro de câmera", () => {
       prev = p;
     }
     expect(problems.slice(0, 8)).toEqual([]);
+  });
+
+  it("dentro do prédio a câmera fica abaixo do forro (não atravessa o teto)", () => {
+    const problems: string[] = [];
+    for (let t = 0; t <= director.duration; t += 0.05) {
+      const p = director.frame(t).pos;
+      const inside = p.x > BUILDING.x0 + 0.2 && p.x < BUILDING.x1 - 0.2 && p.z > BUILDING.z0 + 0.2 && p.z < BUILDING.z1 - 0.2;
+      if (inside && p.y > CEILING_H - 0.3) problems.push(`acima do forro em t=${t.toFixed(2)} (${p.x.toFixed(1)}, ${p.y.toFixed(2)}, ${p.z.toFixed(1)})`);
+    }
+    expect(problems.slice(0, 6)).toEqual([]);
   });
 
   it("a câmera anda com velocidade suave (sem saltos entre quadros)", () => {

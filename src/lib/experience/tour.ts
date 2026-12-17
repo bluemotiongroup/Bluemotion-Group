@@ -78,14 +78,15 @@ function through(zone: ZoneKey, y = 1.8): { corridor: V3; wall: V3; inside: V3 }
 export function buildTour(desks: Desk[]): Key[] {
   const K: Key[] = [];
   // Ritmo geral do voo: as velocidades do roteiro são multiplicadas por este fator (as aproximações lentas ficam como estão).
-  const PACE = 1.22;
+  const PACE = 1.3;
   const add = (scene: number, p: V3, l: V3, o: Partial<Key> = {}) => K.push({ scene, p, l, ...o, v: o.v !== undefined && o.v > 0.6 ? o.v * PACE : o.v });
 
-  // ABERTURA — fachada ao entardecer, aproximação lenta do letreiro da entrada
-  add(0, [-26, 24, 98], [0, 4, 22], { v: 1.2, fov: 32 });
-  add(0, [-9, 10, 58], [0, 3.4, 24], { v: 7.5, fov: 36 });
-  add(0, [-1.5, 3.6, 38], [0, 2.8, 23], { v: 4.5, fov: 40 });
-  add(0, [0, 1.75, 31.2], [0, 2.4, 20], { v: 1.6, fov: 44, hold: 1.6, cue: "reveal" });
+  // ABERTURA — drone sobre a Faria Lima ao entardecer, desce pela avenida e pousa na praça diante da entrada
+  add(0, [95, 34, 53], [20, 8, 40], { v: 1.2, fov: 34 });
+  add(0, [48, 16, 50], [0, 4, 26], { v: 7.5, fov: 36 });
+  add(0, [14, 5, 40], [0, 3.2, 24], { v: 6, fov: 40 });
+  add(0, [-1.5, 2.2, 33], [0, 2.6, 23], { v: 3.2, fov: 42 });
+  add(0, [0, 1.75, 29], [0, 2.2, 18], { v: 1.6, fov: 44, hold: 1.6, cue: "reveal" });
 
   // CENA 1 — RECEPÇÃO: entra pela porta principal, contorna o balcão e encara o telão da recepção
   add(1, [0, 1.9, 22.6], [0, 1.7, 15], { v: 2.6, fov: 48, cue: "door" });
@@ -166,14 +167,19 @@ export function buildTour(desks: Desk[]): Key[] {
     add(5, s.p, s.l, { v: 0.3, fov: PANEL_FOV, hold: 9, dive: { target: { kind: "panel", zone: "criacao" }, routes: ["/departamentos/criacao"], label: "Sala de Criação e design" } }); }
   add(5, [13.0, 2.1, 4.0], [11.5, 1.8, 9], { v: 2.0, fov: 48 });
   { const t = through("criacao");
-    add(5, t.wall, [11.5, 2.4, 10], { v: 2.4, cue: "door" });
-    add(5, [11.0, 3.0, 8.6], [-6, 2.5, -4], { v: 3.2, cue: "rise" }); }
+    add(5, t.wall, [11.5, 1.8, 10], { v: 2.4, cue: "door" });
+    add(5, [9.0, 1.85, 8.5], [-10, 1.85, 8.5], { v: 4.5, cue: "corridor" }); }
 
-  // CENA 6 — ESTÚDIO: sobe acima da sede, cruza pelo alto e mergulha no estúdio
-  add(6, [6.0, 6.0, 7.6], [-14, 2, -10], { v: 5 });
-  add(6, [-9, 10.0, -0.5], [-25, 1, -16], { v: 7 });
-  add(6, [-21.5, 6.8, -11.6], [-25, 1.2, -18], { v: 4.2 });
-  add(6, [-20.6, 2.6, -13.4], [-26, 1.4, -18], { v: 2.0, cue: "reveal" });
+  // CENA 6 — ESTÚDIO: corrida pelo corredor sul, espinha oeste, corredor norte e entrada no estúdio
+  add(6, [-20, 1.9, 8.5], [-34.5, 1.9, 8.5], { v: 8.5 });
+  add(6, [-33.0, 1.9, 7.9], [-34.5, 1.9, 0], { v: 4.5 });
+  add(6, [-34.5, 1.9, 3.0], [-34.5, 1.9, -6.5], { v: 5.5 });
+  add(6, [-34.0, 1.9, -5.7], [-26, 1.9, -6.5], { v: 4.2 });
+  { const t = through("estudio");
+    add(6, [-27.4, 1.85, -6.5], [-25, 1.8, -9], { v: 3 });
+    add(6, t.corridor, [-25, 1.7, -12], { v: 2.2 });
+    add(6, t.wall, [-25.5, 1.6, -16], { v: 2.0, cue: "door" });
+    add(6, [-24.0, 2.3, -10.8], [-26, 1.4, -18], { v: 1.6, cue: "reveal" }); }
   add(6, [-27.0, 1.78, -10.6], [-26, 1.45, -18], { v: 1.3 });
   add(6, [-32.2, 2.9, -12.0], [-25.5, 1.25, -17.8], { v: 1.3 });
   add(6, [-22.0, 2.05, -12.8], [-26, 1.3, -18.3], { v: 1.4 });
@@ -195,13 +201,18 @@ export function buildTour(desks: Desk[]): Key[] {
     add(7, s.p, s.l, { v: 0.3, fov: PANEL_FOV, hold: 10, dive: { target: { kind: "panel", zone: "eventos" }, routes: ["/midia", "/departamentos/eventos"], label: "Mídia LED" } }); }
   add(7, [-5.0, 2.3, -12.0], [-6, 1.9, -6], { v: 2.0, fov: 48 });
   { const t = through("eventos");
-    add(7, t.wall, [-5, 2.2, -5], { v: 2.6, cue: "door" });
-    add(7, [-3.6, 2.6, -6.5], [6, 4, -2], { v: 3.0, cue: "rise" }); }
+    add(7, t.wall, [-5, 1.9, -5], { v: 2.6, cue: "door" });
+    add(7, [-3.0, 1.85, -6.5], [12, 1.85, -6.5], { v: 4.5, cue: "corridor" }); }
 
-  // CENA 8 — FINANCEIRO: sobe de novo e desce no financeiro pelo alto
-  add(8, [4.5, 8.6, -2.2], [20, 2, 2], { v: 6 });
-  add(8, [18.2, 7.0, 2.2], [24, 1.2, 0], { v: 4.2 });
-  add(8, [21.0, 3.8, 4.5], [25, 1.2, 0], { v: 2.6 });
+  // CENA 8 — FINANCEIRO: corredor norte, espinha leste, corredor sul e entrada no financeiro
+  add(8, [24, 1.9, -6.5], [34.5, 1.9, -6.5], { v: 8.5 });
+  add(8, [33.0, 1.9, -5.9], [34.5, 1.9, 2], { v: 4.5 });
+  add(8, [34.5, 1.9, 4.5], [34.5, 1.9, 8.5], { v: 5.5 });
+  add(8, [34.0, 1.9, 7.9], [27, 1.9, 8.5], { v: 4.2 });
+  { const t = through("financeiro");
+    add(8, [28.4, 1.85, 8.5], [25, 1.8, 6], { v: 3 });
+    add(8, t.corridor, [25, 1.7, 4], { v: 2.2 });
+    add(8, t.wall, [25.4, 1.6, 1], { v: 2.0, cue: "door" }); }
   add(8, [21.0, 2.4, 4.6], [25, 1.15, -0.2], { v: 1.4 });
   add(8, [29.5, 2.05, 4.8], [25, 1.1, -0.2], { v: 1.4 });
   { const s = panelShot("financeiro");
@@ -225,10 +236,24 @@ export function buildTour(desks: Desk[]): Key[] {
   { const s = panelShot("tecnologia");
     add(9, s.p, s.l, { v: 0.3, fov: PANEL_FOV, hold: 9, dive: { target: { kind: "panel", zone: "tecnologia" }, routes: ["/empresa", "/departamentos/tecnologia"], label: "Agentes de IA" } }); }
 
-  // CENA FINAL — a câmera sobe e se afasta, revelando a agência inteira com os agentes nos seus lugares
-  add(10, [10, 4.6, -14.5], [4, 1, -6], { v: 2.2, fov: 46, cue: "rise" });
-  add(10, [3, 14, 5], [0, 0, -2], { v: 5 });
-  add(10, [-20, 32, 56], [-1, 0, 0], { v: 6, fov: 38 });
-  add(10, [-34, 44, 78], [-2, 0, -2], { v: 0.3, fov: 36, hold: 6, cue: "logo" });
+  // CENA FINAL — sai da Tecnologia, cruza a sede pelos corredores, passa pela recepção, sai pela porta principal
+  // e sobe sobre a Faria Lima, revelando a agência inteira com os agentes nos seus lugares
+  { const t = through("tecnologia");
+    add(10, [8.6, 2.2, -11.5], [10, 1.8, -6], { v: 2.0, fov: 46 });
+    add(10, t.wall, [11, 1.8, -5], { v: 2.6, cue: "door" }); }
+  add(10, [12.5, 1.85, -6.5], [30, 1.85, -6.5], { v: 5, cue: "corridor" });
+  add(10, [33.0, 1.9, -5.9], [34.5, 1.9, 2], { v: 6 });
+  add(10, [34.5, 1.9, 4.5], [34.5, 1.9, 8.5], { v: 6 });
+  add(10, [34.0, 1.9, 7.9], [20, 1.9, 8.5], { v: 5 });
+  add(10, [6, 1.85, 8.5], [0, 1.8, 12], { v: 7 });
+  add(10, [-1.6, 1.8, 10.8], [-3.4, 1.8, 16], { v: 3.5 });
+  add(10, [-3.6, 1.8, 14.2], [-2, 1.8, 20], { v: 3.0 });
+  add(10, [-2.8, 1.8, 18.0], [0, 1.9, 26], { v: 3.0 });
+  add(10, [0, 1.85, 22.4], [0, 2.2, 34], { v: 2.6, cue: "door" });
+  add(10, [0, 2.0, 27.5], [0, 2.4, 40], { v: 3.0 });
+  add(10, [0, 3.2, 33], [0, 3, 0], { v: 3.5, cue: "rise" });
+  add(10, [-8, 14, 44], [-2, 0, 2], { v: 6, fov: 40 });
+  add(10, [-22, 34, 66], [-1, 0, 0], { v: 6.5, fov: 38 });
+  add(10, [-30, 46, 76], [-2, 0, -2], { v: 0.3, fov: 36, hold: 6, cue: "logo" });
   return K;
 }

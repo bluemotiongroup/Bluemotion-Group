@@ -87,3 +87,9 @@ Em **Histórico financeiro** fica o desempenho realizado da Bluemotion importado
 - **Explorar livremente:** a câmera fica com você, na sala onde o filme estava. Escolha salas, entre nelas, caminhe. "Voltar ao filme" continua de onde parou.
 - **Sair:** botão Sair (ou Esc duas vezes). Você volta à sede exatamente como estava.
 
+## Sede na Faria Lima (0.16.0)
+- **Hora do dia:** na barra de baixo da sede, escolha Agora (segue o relógio de São Paulo), Manhã, Meio-dia, Tarde, Fim de tarde, Pôr do sol ou Noite. À noite as janelas das torres, os postes e os faróis acendem.
+- **Caminhar:** começa na praça, diante da entrada. Entre pela porta principal, percorra os corredores, chegue a uma porta e aperte E para abrir a tela daquela área. Dá para sair de novo e andar pela praça e pela calçada da avenida.
+- **Visão geral:** do alto, o forro some e a sede aparece em corte, como uma maquete. Clique numa sala para aproximar.
+- **Computadores mais simples:** a sede escolhe sozinha a qualidade da imagem (alta, média ou leve) e reduz se ficar lenta.
+
