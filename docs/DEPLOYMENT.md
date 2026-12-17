@@ -75,3 +75,13 @@ Validado fora da Railway em 09/12/2026, com a mesma montagem da imagem `app`, co
 | Mensal | Atualizar dependências (`npm outdated`, `npm audit`), testar restauração do backup, revisar usuários ativos e permissões |
 | Trimestral | Revisar o limite de IA e os preços dos provedores; revisar a política de retenção (LGPD) |
 | Antes do vencimento | Renovar o segredo do aplicativo no Entra ID |
+
+## Esqueci a senha do administrador (acesso de emergência)
+Se nenhum administrador consegue entrar para gerar o link em Configurações → Usuários:
+1. Na Railway, no serviço **web**, defina `BOOTSTRAP_RESET_LINK=1`. O serviço reinicia sozinho.
+2. Nos logs desse deploy, procure "Link de redefinição de senha". O link vale 1 hora e funciona uma vez.
+3. Abra o link, defina a senha nova e entre.
+4. Volte a variável para `BOOTSTRAP_RESET_LINK=0`. Com ela ligada, cada deploy gera um link novo.
+
+`BOOTSTRAP_ADMIN_PASSWORD` só vale para criar o primeiro administrador, com o banco vazio. Mudá-la depois não muda a senha de ninguém.
+

@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.17.1] — 2026-12-17 — Acesso de emergência
+### Adicionado
+- **Link de redefinição de senha pelo deploy** (para quando o administrador esquece a senha e ninguém está logado para gerar o link): com `BOOTSTRAP_RESET_LINK=1` no serviço web, o `db:bootstrap` cria um link de redefinição para o administrador (`BOOTSTRAP_ADMIN_EMAIL`, ou o primeiro administrador ativo) e o mostra no log do deploy. O link vale 1 hora e funciona uma vez. Ao usar, a senha nova é gravada, o bloqueio por tentativas erradas é zerado e as outras sessões caem. A senha nunca passa pelo log. **Depois de usar, desligue com `BOOTSTRAP_RESET_LINK=0`**, porque com a variável ligada cada deploy gera um link novo.
+- `favicon.ico` com o símbolo da logo oficial (antes, o navegador pedia o arquivo e recebia 404).
+### Observação
+- A variável `BOOTSTRAP_ADMIN_PASSWORD` só define a senha do **primeiro** administrador, quando o banco está vazio. Mudá-la depois não altera a senha de quem já existe.
+
 ## [0.17.0] — 2026-12-17 — Identidade Luz Lunar
 ### Adicionado
 - **Logo oficial da Bluemotion em toda a plataforma** (`docs/IDENTIDADE_VISUAL.md`): o arquivo enviado pelo dono (`public/marca/bluemotion-logo.png`) entra sem alteração no menu lateral, no topo do celular, no login, na redefinição de senha, no carregamento e na abertura da sede, no filme Bluemotion Experience, na página pública de anúncios, no player das telas de LED, no 404 e na tela de erro geral, no cabeçalho do PDF da proposta (logo embutida no servidor: `src/server/brand/logo.ts`) e na sede 3D (painéis das salas, tela da recepção, letreiro da marquise, totem da praça e abrigo de ônibus). O símbolo (a lua), recortado do mesmo arquivo, vira o ícone do navegador e a marca do menu recolhido. Como o wordmark é branco, sobre superfícies claras a logo vai numa faixa ou placa escura, sem recolorir.

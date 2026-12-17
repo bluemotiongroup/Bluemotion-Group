@@ -1,6 +1,6 @@
 # Continuidade do desenvolvimento — Bluemotion Autonomous Company
 
-**Última sessão:** 17/12/2026 · **Versão:** 0.17.0 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
+**Última sessão:** 17/12/2026 · **Versão:** 0.17.1 · **Base recebida:** BluemotionOS-main.zip (0.5.0)
 
 Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) continue exatamente daqui, sem recomeçar.
 
@@ -8,6 +8,7 @@ Este arquivo existe para que a próxima sessão (de qualquer pessoa ou IA) conti
 - O sistema 0.5.0 recebido foi auditado e **preservado**: todo o código existente continua igual, salvo os ajustes listados em "Arquivos modificados".
 - A 0.6.0 acrescenta o **núcleo da empresa autônoma**: departamentos, agentes persistentes, fila executada pelo worker, matriz de autonomia, delegação, escalonamento, indicadores reais, telas Empresa e escritório 3D (versão 1).
 - A 0.7.0 acrescenta a **operação comercial**: importação de prospecção para o CRM, painel de resultados que separa atividade de dinheiro, recebimentos, metas, quatro rotinas dos agentes e pesquisa web (desligada por padrão). Detalhes no CHANGELOG.
+- Se o administrador esquecer a senha e ninguém estiver logado, ligue `BOOTSTRAP_RESET_LINK=1` no serviço web da Railway, pegue o link no log do deploy e depois desligue com `=0`. A variável `BOOTSTRAP_ADMIN_PASSWORD` não muda a senha de quem já existe (CHANGELOG 0.17.1). Em 17/12/2026 o dono redefiniu a senha por esse caminho.
 - A 0.17.0 aplica a **identidade Luz Lunar** e a **logo oficial** em todas as telas, no PDF e na sede 3D. Também acrescenta carregamento, erros e 404 com a marca e corrige a rolagem lateral no celular. Para aplicar a marca, siga as regras de `docs/IDENTIDADE_VISUAL.md`, e use `scripts/auditoria-visual.mjs` para revisar as telas.
 - A 0.16.0 **reconstrói a sede na Faria Lima**: entorno urbano em 3D com trânsito, prédio com forro, fachada com brises e marquise, interiores redesenhados, materiais PBR, sol na hora real de São Paulo e qualidade automática. Detalhes em `docs/SEDE_FARIA_LIMA.md`.
 - A 0.15.0 cria a **Bluemotion Experience**: apresentação cinematográfica dentro da sede 3D, com câmera contínua, telas reais atravessadas, dados reais, trilha original, modo filme e exploração livre. Detalhes em `docs/EXPERIENCIA.md`.
