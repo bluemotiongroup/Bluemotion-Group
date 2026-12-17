@@ -194,6 +194,8 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
   const flyTo = (to: THREE.Vector3, target: THREE.Vector3, dur = 1100, done?: () => void) => { fly = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: target, start: performance.now(), dur, done }; };
 
   let introActive = opts.intro;
+  // Gravação de vídeo: câmera conduzida de fora, quadro a quadro (posição, alvo, lente, inclinação e foco)
+  let shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; roll: number; focus: number } | null = null;
   const endIntro = () => { if (!introActive) return; introActive = false; cb.onIntroEnd(); };
   // Abertura: da praça, a câmera se aproxima da entrada e sobe para apresentar a sede inteira.
   // Começa só depois dos primeiros quadros desenhados (em máquinas lentas a primeira compilação demora).
@@ -325,8 +327,14 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     timer.update();
     const dt = Math.min(0.05, timer.getDelta());
     const t = timer.getElapsed();
-    const filming = !!cine && !cine.exploring;
-    if (filming && !fly) {
+    const filming = (!!cine && !cine.exploring) || !!shot;
+    if (shot) {
+      camera.position.copy(shot.pos);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(shot.look);
+      if (shot.roll) camera.rotateZ(shot.roll);
+      if (Math.abs(camera.fov - shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
+    } else if (filming && !fly) {
       // Voo do filme: posição, alvo e lente vêm do diretor; a câmera inclina de leve nas curvas, como um drone FPV.
       const c = cine!;
       const prevT = c.t;
@@ -400,7 +408,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     // LEDs dos servidores: só piscam quando o worker passou nos últimos minutos (estado real).
     const workerOk = state.lastDispatch?.at ? Date.now() - new Date(state.lastDispatch.at).getTime() < 3 * 60_000 : false;
     arch.rackLeds.forEach((l, i) => { (l.material as THREE.MeshStandardMaterial).emissiveIntensity = workerOk ? 0.8 + Math.sin(t * 5 + i * 1.7) * 0.5 : 0.08; });
-    agents.showAllLabels = mode === "overview" && camera.position.y < 30;
+    agents.showAllLabels = mode === "overview" && !shot && camera.position.y < 30;
     agents.walkMode = mode === "walk" || filming;
     // Placas das portas: na altura de quem caminha e nas vistas de sala (do alto, os nomes das salas já orientam).
     const showDoors = mode === "walk" || camera.position.y < 34;
@@ -410,7 +418,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       for (const d of doors) { const dist = Math.hypot(d.position.x - camera.position.x, d.position.z - camera.position.z); if (dist < bd) { bd = dist; best = d.userData.doorZone; } }
       if (best !== nearDoor) { nearDoor = best; cb.onNearDoor(best); }
     } else if (nearDoor) { nearDoor = null; cb.onNearDoor(null); }
-    agents.arcs.visible = mode !== "walk"; // linhas no ar só na visão de cima; caminhando, as idas e vindas mostram as mensagens
+    agents.arcs.visible = mode !== "walk" && !shot; // linhas no ar só na visão de cima; caminhando, as idas e vindas mostram as mensagens
     plannedTags.forEach((tg, i) => tg.scale.copy(plannedBase[i]).multiplyScalar(mode === "walk" || filming ? 0.45 : 1));
     // Portas automáticas da entrada: deslizam conforme a câmera se aproxima (a menos de ~8 m)
     {
@@ -420,7 +428,7 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
       for (const leaf of arch.entryDoors) leaf.position.x = leaf.userData.closedX + Math.sign(leaf.userData.closedX) * doorOpen * 2.7;
     }
     agents.tick(t, dt, camera);
-    if (post.active) post.render(dt, t, cine ? (cine.exploring ? camera.position.distanceTo(controls.target) : camera.position.distanceTo(cine.frame.look)) : 10);
+    if (post.active) post.render(dt, t, shot ? shot.focus : cine ? (cine.exploring ? camera.position.distanceTo(controls.target) : camera.position.distanceTo(cine.frame.look)) : 10);
     else renderer.render(scene, camera);
     if (!ready) { ready = true; mark("primeiro-quadro"); cb.onReady(); }
     if (introFrames >= 0 && introActive && ++introFrames === 3) startIntro();
@@ -485,6 +493,22 @@ export function buildSede(container: HTMLDivElement, initial: HeadquartersState,
     night: () => rig.night,
     timings: () => ({ ...timings }),
     /** Revisão/gravação: põe a câmera num ponto olhando para outro (modo caminhar, sem limites da órbita). */
+    /**
+     * Gravação de vídeo: conduz a câmera de fora a cada quadro (null devolve o controle). `snap` acerta na hora a
+     * adaptação do olho e o reflexo da fachada, para um corte começar já com a exposição do lugar.
+     */
+    shot: (s: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number; roll?: number; focus?: number; snap?: boolean } | null) => {
+      if (!s) { shot = null; post.setFilm(false); for (const tg of plannedTags) tg.visible = true; return; }
+      fly = null; introActive = false; controls.enabled = false;
+      const pos = new THREE.Vector3(s.x, s.y, s.z), lookAt = new THREE.Vector3(s.tx, s.ty, s.tz);
+      shot = { pos, look: lookAt, fov: s.fov ?? 50, roll: s.roll ?? 0, focus: s.focus ?? pos.distanceTo(lookAt) };
+      post.setFilm(true);
+      for (const tg of plannedTags) tg.visible = false;
+      if (s.snap) {
+        adapt = s.y < ROOF_H && s.x > BUILDING.x0 && s.x < BUILDING.x1 && s.z > BUILDING.z0 && s.z < BUILDING.z1 ? 1 : 0;
+        lastCube = -1e9;
+      }
+    },
     eye: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
       fly = null; introActive = false;
       if (mode !== "walk") { mode = "walk"; controls.enabled = false; cb.onMode("walk"); }
