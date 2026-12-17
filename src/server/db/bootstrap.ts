@@ -10,6 +10,7 @@ import { DEFAULT_POLICIES } from "../modules/approvals";
 import { AUTOMATION_DEFINITIONS } from "../automations/definitions";
 import { createUser } from "../modules/users";
 import { randomToken } from "../crypto";
+import { createPasswordResetToken } from "../auth/session";
 
 /**
  * Dados de referência do sistema (não são dados de negócio fictícios):
@@ -82,6 +83,19 @@ async function main() {
       await createUser(tx, null, { email, name: process.env.BOOTSTRAP_ADMIN_NAME || "Administrador", roleKey: "admin", departmentSlug: "direcao", password });
       console.log(`✔ Administrador criado: ${email}`);
       if (!process.env.BOOTSTRAP_ADMIN_PASSWORD) console.log(`  Senha inicial (mostrada só agora — troque após entrar): ${password}`);
+    } else if (process.env.BOOTSTRAP_RESET_LINK === "1") {
+      // Acesso de emergência (o administrador esqueceu a senha e ninguém está logado para gerar o link):
+      // cria um link de redefinição para o administrador (BOOTSTRAP_ADMIN_EMAIL, ou o primeiro administrador ativo)
+      // e mostra no log deste deploy. O link vale 1 hora e serve uma vez; a senha nunca passa pelo log.
+      // Depois de usar, desligue a variável (BOOTSTRAP_RESET_LINK=0): com ela ligada, cada deploy gera um link novo.
+      const [adm] = email
+        ? await tx.select({ id: users.id, email: users.email }).from(users).where(sql`lower(${users.email}) = lower(${email})`)
+        : await tx.select({ id: users.id, email: users.email }).from(users).innerJoin(roles, eq(roles.id, users.roleId))
+            .where(sql`${roles.key} = 'admin' and ${users.status} = 'active'`).orderBy(users.createdAt).limit(1);
+      if (!adm) { console.log("✖ Link de redefinição: administrador não encontrado."); return; }
+      const token = await createPasswordResetToken(tx, adm.id, null);
+      const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
+      console.log(`✔ Link de redefinição de senha para ${adm.email} (vale 1 hora, uso único): ${base}/redefinir-senha/${token}`);
     }
   });
   console.log("✔ Dados de referência conferidos");
