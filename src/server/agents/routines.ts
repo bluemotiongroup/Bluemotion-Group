@@ -1,8 +1,11 @@
-import { and, asc, eq, gte, isNull, lte, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, notInArray, sql } from "drizzle-orm";
 import type { Tx } from "../db/client";
 import { agentTasks, automations, companies, opportunities, pipelineStages } from "../db/schema";
 import { actorForUser, can, usersWithEffectivePermission } from "../auth/rbac";
 import { SETTING_KEYS, getSetting, isAiPaused } from "../modules/settings";
+import { notify } from "../modules/notifications";
+import { pickToday, weekStart, weeklyTarget } from "../sales/messages";
+import { queueToday } from "../sales/queue";
 import { aiStatus } from "../ai/router";
 import { addDaysISO, todayISO } from "@/lib/format";
 import { assignTask, TERMINAL } from "./tasks";
@@ -50,19 +53,31 @@ async function enqueue(tx: Tx, key: string, spec: { agentKey: string; title: str
 }
 
 export const ROUTINE_HANDLERS: Record<string, (tx: Tx, params: Record<string, unknown>) => Promise<RoutineResult>> = {
-  /** Todo dia útil: as ações comerciais vencidas ou de hoje viram rascunhos de follow-up para a direção. */
+  /**
+   * Todo dia útil: escolhe as empresas do dia (quem respondeu, retornos vencidos e primeiros contatos) e pede ao Agente
+   * Comercial uma mensagem própria para cada uma. As mensagens esperam aprovação em Vendas do dia.
+   */
   "agentes.comercial_diario": async (tx, p) => {
-    const today = todayISO(tz());
-    const limit = Number(p.max ?? 15);
-    const rows = await tx.select({ id: opportunities.id, number: opportunities.number, title: opportunities.title, company: companies.name, nextAction: opportunities.nextAction, nextActionDate: opportunities.nextActionDate, stage: pipelineStages.name })
-      .from(opportunities).innerJoin(pipelineStages, eq(pipelineStages.id, opportunities.stageId)).innerJoin(companies, eq(companies.id, opportunities.companyId))
-      .where(and(isNull(opportunities.deletedAt), eq(pipelineStages.kind, "open"), lte(opportunities.nextActionDate, today)))
-      .orderBy(asc(opportunities.nextActionDate)).limit(limit);
-    if (!rows.length) return skipped("Nenhuma ação comercial vencida ou para hoje");
-    const list = rows.map((r) => `- Oportunidade #${r.number} (${r.id}) · ${r.company} · etapa "${r.stage}" · próxima ação: ${r.nextAction ?? "não definida"} (${r.nextActionDate})`).join("\n");
-    return enqueue(tx, "agentes.comercial_diario", {
-      agentKey: "comercial", priority: "high", title: `Ações comerciais do dia (${rows.length})`,
-      instructions: `Ações comerciais vencidas ou marcadas para hoje (${today}):\n${list}\n\nPara cada uma: leia a ficha e o histórico do cliente; prepare o rascunho da mensagem de follow-up adequada à etapa (curta, personalizada, com a oferta registrada na qualificação); registre como atividade o que foi preparado; e proponha a próxima ação com data. Se faltar dado essencial (canal de contato, briefing, preço), diga exatamente o que falta.`,
+    const r = await queueToday(tx, { retornos: p.retornos === undefined ? undefined : Number(p.retornos) });
+    if ("skip" in r) return skipped(r.skip);
+    return { notificacoes: 0, itens: r.picks.length, detalhes: { tarefa: r.tasks[0], tarefas: r.tasks, agente: "comercial", empresas: r.picks.map((x) => ({ empresa: x.company, tipo: x.kind })) } };
+  },
+
+  /** Todo dia útil: se faltam empresas para a próxima semana e a pesquisa web está ligada, o agente procura novas com fonte pública. */
+  "agentes.prospeccao_diaria": async (tx) => {
+    const [target, { stock }] = await Promise.all([weeklyTarget(tx), pickToday(tx, { novas: 0, retornos: 0 })]);
+    if (stock >= target) return skipped(`Há ${stock} empresas esperando o primeiro contato: suficiente para a semana`);
+    if (!(await getSetting<boolean>(tx, SETTING_KEYS.agentsWebSearch, false))) {
+      let n = 0;
+      if (stock < target / 2) for (const u of await usersWithEffectivePermission(tx, "company.manage")) {
+        if (await notify(tx, { userId: u.id, kind: "sales_stock", title: `Restam ${stock} empresa(s) para o primeiro contato`, body: "Importe uma lista nova ou ligue a pesquisa web dos agentes em Configurações › Sistema para o Agente Comercial procurar empresas.", link: "/comercial/importar", dedupeKey: `sales-stock:${u.id}:${weekStart(todayISO(tz()))}` })) n++;
+      }
+      return { ...skipped("A pesquisa web dos agentes está desligada"), notificacoes: n };
+    }
+    const want = Math.min(8, target - stock);
+    return enqueue(tx, "agentes.prospeccao_diaria", {
+      agentKey: "comercial", title: `Prospecção: até ${want} empresas novas`,
+      instructions: `Encontre até ${want} empresas médias ou grandes de Sumaré, Campinas, Hortolândia, Americana, Nova Odessa, Paulínia e região metropolitana de Campinas com um fato público dos últimos 6 meses que torne a Bluemotion útil agora: inauguração, expansão, lançamento, feira, campanha, aniversário, mudança de marca ou contratação de marketing. Setores com prioridade: indústria, varejo, concessionárias, incorporadoras e construtoras, saúde, franquias, distribuidoras, tecnologia e energia. Prefira quem pode ter contrato contínuo de 6 a 12 meses.\nPara cada uma: pesquise na web, confirme o fato na página da fonte, use buscar_cliente para ver se já está no sistema e, se não estiver, use cadastrar_empresa_prospectada com o gatilho, a data e o endereço da fonte. Só cadastre o que a pesquisa mostrou: sem fonte, não cadastre. Não registre dados de pessoas. Entregar menos empresas, todas verdadeiras, é melhor do que completar o número.`,
     });
   },
 

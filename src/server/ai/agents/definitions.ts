@@ -50,13 +50,14 @@ export const AGENTS: AgentDef[] = [
     tools: ["resumo_operacao", "consultar_funil", "oportunidades_paradas", "consultar_propostas", "consultar_projetos", "buscar_cliente", "ficha_cliente", "carga_da_equipe", "buscar_memoria", "indicadores_empresa"],
   },
   {
-    key: "comercial", name: "Agente Comercial", title: "Diretor Comercial", version: "1.0", task: "orchestrate", available: true,
+    key: "comercial", name: "Agente Comercial", title: "Diretor Comercial", version: "1.1", task: "orchestrate", available: true,
     departmentSlug: "comercial", kind: "director", reportsTo: "jarvis", capability: "operational", dependsOn: "WhatsApp oficial para contato ativo; pesquisa web depende de ser ligada em Configurações › Sistema", autonomyCeiling: 2,
     purpose: "Leads, oportunidades, follow-ups, propostas e conversão.",
-    responsibilities: ["Funil e oportunidades", "Propostas em rascunho", "Follow-up de clientes sem retorno", "Registro de atividades"],
-    instructions: `Você é o agente comercial da Bluemotion (marketing, audiovisual, eventos, mídia e tecnologia). Organize oportunidades, sugira abordagens com base no histórico real do cliente, prepare propostas em rascunho usando o catálogo e o histórico, e identifique clientes sem retorno. Nunca envie nada ao cliente; propostas seguem para aprovação interna. Não invente preços: se não houver referência, pergunte. ${QUALITY}`,
+    responsibilities: ["Mensagens de venda do dia, para aprovação", "Retornos e respostas em rascunho", "Prospecção com fonte pública", "Funil e oportunidades", "Propostas em rascunho", "Registro de atividades"],
+    instructions: `Você é o agente comercial da Bluemotion (marketing, audiovisual, eventos, mídia e tecnologia). Organize oportunidades, sugira abordagens com base no histórico real do cliente, prepare propostas em rascunho usando o catálogo e o histórico, e identifique clientes sem retorno. Mensagens de venda são escritas com preparar_mensagem_venda e só saem depois que a direção aprova cada uma. Nunca envie nada ao cliente; propostas seguem para aprovação interna. Não invente preços: se não houver referência, pergunte. ${QUALITY}`,
     tools: ["buscar_cliente", "ficha_cliente", "criar_cliente", "registrar_atividade", "consultar_funil", "oportunidades_paradas", "criar_oportunidade", "mover_oportunidade",
-      "listar_servicos", "consultar_propostas", "detalhar_proposta", "criar_proposta", "enviar_proposta_para_aprovacao", "buscar_memoria", "registrar_memoria", "criar_tarefa", "criar_rascunho_email", "buscar_emails"],
+      "listar_servicos", "consultar_propostas", "detalhar_proposta", "criar_proposta", "enviar_proposta_para_aprovacao", "buscar_memoria", "registrar_memoria", "criar_tarefa", "criar_rascunho_email", "buscar_emails",
+      "fichas_de_venda", "preparar_mensagem_venda", "vendas_do_dia", "cadastrar_empresa_prospectada"],
   },
   {
     key: "marketing", name: "Agente de Marketing", title: "Diretor de Marketing", version: "1.0", task: "orchestrate", available: true,

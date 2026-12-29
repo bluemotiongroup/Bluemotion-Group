@@ -56,7 +56,9 @@ export async function bootstrapReferenceData(tx: Tx) {
 
   for (const p of DEFAULT_POLICIES) await tx.insert(approvalPolicies).values(p).onConflictDoNothing();
   for (const a of AUTOMATION_DEFINITIONS) {
-    await tx.insert(automations).values({ key: a.key, name: a.name, description: a.description, category: a.category, scheduleCron: a.scheduleCron, params: a.params, autonomyLevel: a.autonomyLevel }).onConflictDoNothing();
+    await tx.insert(automations).values({ key: a.key, name: a.name, description: a.description, category: a.category, scheduleCron: a.scheduleCron, params: a.params, autonomyLevel: a.autonomyLevel })
+      // Nome e descrição acompanham o código; horário, parâmetros e liga/desliga ajustados na tela ficam como estão.
+      .onConflictDoUpdate({ target: automations.key, set: { name: a.name, description: a.description } });
   }
 
   // Pontos de mídia LED informados pelo proprietário (as telas e os preços são cadastrados por ele).

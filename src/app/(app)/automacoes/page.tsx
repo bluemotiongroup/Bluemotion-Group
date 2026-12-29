@@ -18,6 +18,7 @@ function describeCron(cron: string | null) {
   if (!cron) return "Sem agendamento";
   const [m, h, , , dow] = cron.split(" ");
   const days = dow === "1-5" ? "dias úteis" : dow === "1" ? "segundas-feiras" : dow === "*" ? "todos os dias" : `dias ${dow}`;
+  if (m.startsWith("*/")) return `${days}, a cada ${m.slice(2)} minutos${/^\d+-\d+$/.test(h) ? `, das ${h.replace("-", "h às ")}h` : ""}`;
   return `${days}, às ${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
 }
 

@@ -58,6 +58,7 @@ export const DEPARTMENTS: Department[] = [
     key: "comercial", zone: "comercial", name: "Comercial", accent: "#14B8A6", icon: "handshake",
     tagline: "Prospecção, relacionamento, negociação e vendas.",
     modules: [
+      { href: "/comercial/vendas", label: "Vendas do dia", perm: "crm.view", icon: "check", description: "Mensagens para aprovar e enviar, retornos e respostas." },
       { href: "/comercial", label: "Funil", perm: "crm.view", icon: "kanban", description: "Oportunidades por etapa, da prospecção ao fechamento." },
       { href: "/clientes", label: "Clientes", perm: "clients.view", icon: "building", description: "Empresas, contatos e histórico de cada cliente." },
       { href: "/propostas", label: "Propostas", perm: "proposals.view", icon: "file", description: "Propostas, versões, aprovação e PDF." },

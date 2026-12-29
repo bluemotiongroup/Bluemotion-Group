@@ -6,6 +6,7 @@ import { audit } from "../audit";
 import { ConflictError, ForbiddenError } from "../errors";
 import { getApproval, getPolicy } from "./approvals";
 import { applyProposalApprovalDecision } from "./proposals";
+import { applySalesDecision } from "../sales/messages";
 import { notify } from "./notifications";
 import type { Permission } from "../auth/permissions";
 
@@ -16,6 +17,7 @@ import type { Permission } from "../auth/permissions";
 type Executor = (tx: Tx, decider: Actor, approval: typeof approvals.$inferSelect, approved: boolean, note: string | null) => Promise<unknown>;
 
 const executors: Record<string, Executor> = {
+  "sales.message": async (tx, decider, a, approved, note) => applySalesDecision(tx, decider, (a.payload as { mensagemId: string }).mensagemId, approved, note),
   "proposal.approve": async (tx, decider, a, approved, note) => applyProposalApprovalDecision(tx, decider, a.entityId!, approved, note),
 };
 

@@ -159,7 +159,7 @@ describe("Resultados comerciais: atividade não é faturamento", () => {
 describe("Rotinas dos agentes", () => {
   it("estão cadastradas como automações de nível 2 com agenda", () => {
     const keys = AUTOMATION_DEFINITIONS.filter((a) => a.category === "Agentes");
-    expect(keys.map((a) => a.key).sort()).toEqual(["agentes.comercial_diario", "agentes.conteudo_semanal", "agentes.qualificacao_semanal", "agentes.radar_semanal", "agentes.relatorio_mensal"]);
+    expect(keys.map((a) => a.key).sort()).toEqual(["agentes.comercial_diario", "agentes.conteudo_semanal", "agentes.prospeccao_diaria", "agentes.qualificacao_semanal", "agentes.radar_semanal", "agentes.relatorio_mensal"]);
     for (const a of keys) { expect(a.autonomyLevel).toBe(2); expect(a.scheduleCron).toBeTruthy(); expect(ROUTINE_HANDLERS[a.key]).toBeTruthy(); }
   });
 
@@ -197,7 +197,7 @@ describe("Rotinas dos agentes", () => {
     expect(t.agentKey).toBe("comercial");
     expect(t.t).toMatchObject({ origin: "automation", relatedEntityType: "automation", relatedEntityId: "agentes.comercial_diario", status: "queued" });
     expect(t.t.instructions).toContain("Ligar para confirmar reunião");
-    expect(t.t.instructions).toContain("preparar_acao_humana");
+    expect(t.t.instructions).toContain("preparar_mensagem_venda"); // rascunho para aprovação; nada é enviado
 
     const r2 = await runAutomation("agentes.comercial_diario", "test");
     expect(JSON.stringify(r2.result)).toMatch(/ainda não terminou/);
@@ -214,14 +214,14 @@ describe("Rotinas dos agentes", () => {
     expect(JSON.stringify((await runAutomation("agentes.conteudo_semanal", "test")).result)).toMatch(/pausados/);
     await setSetting(db(), admin, SETTING_KEYS.agentsPaused, false);
 
-    // Dentro de uma transação desfeita no fim: nenhuma ação comercial vencida.
+    // Dentro de uma transação desfeita no fim: nenhuma oportunidade aberta.
     let captured: unknown = null;
     await db().transaction(async (tx) => {
-      await tx.update(opportunities).set({ nextActionDate: null });
+      await tx.update(opportunities).set({ deletedAt: new Date() });
       captured = await ROUTINE_HANDLERS["agentes.comercial_diario"](tx, {});
       tx.rollback();
     }).catch(() => undefined);
-    expect(JSON.stringify(captured)).toMatch(/Nenhuma ação comercial/);
+    expect(JSON.stringify(captured)).toMatch(/Nenhuma empresa para contatar/);
     const [{ n }] = await db().select({ n: sql<number>`count(*)::int` }).from(opportunities).where(sql`${opportunities.nextActionDate} is not null`);
     expect(n).toBeGreaterThan(0); // o banco real não foi alterado
   });

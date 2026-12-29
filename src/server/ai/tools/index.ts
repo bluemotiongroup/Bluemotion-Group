@@ -2,6 +2,7 @@ import { registerTools, executeTool, allTools } from "./registry";
 import { coreTools } from "./core";
 import { microsoftTools } from "./microsoft";
 import { orgTools } from "./org";
+import { salesTools } from "./sales";
 import { registerApprovalExecutor } from "../../modules/approvals-decide";
 import { actorForUser, asAgent, type Actor } from "../../auth/rbac";
 import { AppError } from "../../errors";
@@ -15,7 +16,7 @@ type ApprovedPayload = { toolName: string; input: unknown; conversationId: strin
 /** Registra as ferramentas e os executores de aprovação das ações sensíveis (idempotente). */
 export function ensureToolsRegistered() {
   if (ready) return;
-  registerTools([...coreTools, ...microsoftTools, ...orgTools] as never);
+  registerTools([...coreTools, ...microsoftTools, ...orgTools, ...salesTools] as never);
   // Ação sensível aprovada: executa em nome de QUEM SOLICITOU (com as permissões dele), registrando quem aprovou.
   // Se a ação veio de uma tarefa autônoma de agente, a tarefa é atualizada na mesma transação.
   const runApproved = async (tx: Tx, decider: Actor, a: { id: string; payload: unknown }, approved: boolean, note: string | null) => {

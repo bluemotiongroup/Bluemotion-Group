@@ -22,6 +22,16 @@ export const AUTOMATION_DEFINITIONS = [
     scheduleCron: "30 8 * * 1-5", params: {}, autonomyLevel: 1,
   },
   {
+    key: "comercial.verificar_respostas", category: "Comercial", name: "Respostas às mensagens de venda",
+    description: "A cada 20 minutos, das 7h às 20h: procura no Outlook conectado as respostas das empresas contatadas, registra, move o funil e pede o rascunho da resposta. Sem o Microsoft 365 conectado, as respostas são registradas em Vendas do dia.",
+    scheduleCron: "*/20 7-20 * * *", params: {}, autonomyLevel: 2,
+  },
+  {
+    key: "comercial.resumo_vendas", category: "Comercial", name: "Resumo das vendas do dia",
+    description: "Dias úteis às 18h: avisa a direção quantas mensagens foram preparadas, aprovadas e enviadas, quem respondeu, o que ainda espera decisão e quantas empresas restam.",
+    scheduleCron: "0 18 * * 1-5", params: {}, autonomyLevel: 1,
+  },
+  {
     key: "operacoes.tarefas_atrasadas", category: "Operações", name: "Tarefas atrasadas",
     description: "Avisa o responsável (ou o dono do projeto, se a tarefa estiver sem responsável) sobre tarefas vencidas.",
     scheduleCron: "0 8 * * 1-5", params: {}, autonomyLevel: 1,
@@ -38,8 +48,13 @@ export const AUTOMATION_DEFINITIONS = [
   },
   {
     key: "agentes.comercial_diario", category: "Agentes", name: "Rotina diária do Agente Comercial",
-    description: "Dias úteis às 8h: se houver ações comerciais vencidas ou para hoje, o Agente Comercial prepara os follow-ups (rascunhos para aprovação) e propõe a próxima ação.",
-    scheduleCron: "0 8 * * 1-5", params: { max: 15 }, autonomyLevel: 2,
+    description: "Dias úteis às 8h: escolhe as empresas do dia (quem respondeu, retornos vencidos e primeiros contatos, dentro da meta da semana) e o Agente Comercial escreve uma mensagem para cada uma. Tudo espera aprovação em Vendas do dia; nada é enviado sozinho.",
+    scheduleCron: "0 8 * * 1-5", params: {}, autonomyLevel: 2,
+  },
+  {
+    key: "agentes.prospeccao_diaria", category: "Agentes", name: "Prospecção de empresas novas",
+    description: "Dias úteis às 6h30: quando faltam empresas para a semana, o Agente Comercial procura novas na web, com fonte pública, e as cadastra no funil. Depende da pesquisa web ligada; sem ela, avisa a direção que a lista está acabando.",
+    scheduleCron: "30 6 * * 1-5", params: {}, autonomyLevel: 2,
   },
   {
     key: "agentes.qualificacao_semanal", category: "Agentes", name: "Qualificação semanal de leads",
@@ -87,5 +102,8 @@ export const AUTOMATION_DEFINITIONS = [
     scheduleCron: "20 9-18 * * 1-6", params: { max: 20 }, autonomyLevel: 3,
   },
 ] as const;
+
+/** Rotinas que não rodam em feriado nacional (o agendamento já exclui o fim de semana). */
+export const BUSINESS_DAY_ONLY: readonly string[] = ["agentes.comercial_diario", "agentes.prospeccao_diaria", "comercial.resumo_vendas"];
 
 export type AutomationKey = (typeof AUTOMATION_DEFINITIONS)[number]["key"];

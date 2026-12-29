@@ -167,6 +167,9 @@ export const companies = pgTable("companies", {
   source: text("source"),
   ownerId: uuid("owner_id").references(() => users.id),
   notes: text("notes"),
+  /** A empresa pediu para não ser contatada: nenhuma mensagem de venda é preparada para ela. */
+  contactOptOutAt: timestamp("contact_opt_out_at", { withTimezone: true }),
+  contactOptOutReason: text("contact_opt_out_reason"),
   createdBy: uuid("created_by").references(() => users.id),
   createdVia: recordSource("created_via").notNull().default("manual"),
   createdAt: createdAt(),
@@ -1118,3 +1121,51 @@ export const waMessages = pgTable("wa_messages", {
   statusAt: timestamp("status_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("wa_messages_contact_idx").on(t.contactId, t.createdAt), index("wa_messages_created_idx").on(t.createdAt)]);
+
+// ---------------------------------------------------------------------------
+// Vendas do dia: mensagens de venda preparadas pelo agente, aprovadas por uma pessoa e registradas do envio à resposta
+// ---------------------------------------------------------------------------
+export const salesMessageKind = pgEnum("sales_message_kind", ["primeiro_contato", "retorno", "retomada", "resposta"]);
+export const salesChannel = pgEnum("sales_channel", ["email", "site", "telefone", "sem_canal"]);
+/** pendente (espera aprovação) → aprovada → enviando (só pelo Outlook) → enviada; ou descartada. */
+export const salesMessageStatus = pgEnum("sales_message_status", ["pendente", "aprovada", "enviando", "enviada", "descartada"]);
+export const salesReplyOutcome = pgEnum("sales_reply_outcome", ["interessada", "reuniao", "mais_tarde", "sem_interesse", "nao_contatar"]);
+
+export const salesMessages = pgTable("sales_messages", {
+  id: id(),
+  opportunityId: uuid("opportunity_id").notNull().references(() => opportunities.id),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  kind: salesMessageKind("kind").notNull(),
+  /** 1 = primeira mensagem do ciclo; 2 e 3 = retornos sem resposta. */
+  step: smallint("step").notNull().default(1),
+  channel: salesChannel("channel").notNull(),
+  /** E-mail, página ou telefone oficial, copiado do cadastro (nunca escrito pelo agente). */
+  recipient: text("recipient"),
+  subject: text("subject"),
+  body: text("body").notNull(),
+  /** Por que falar com esta empresa agora (mostrado a quem aprova). */
+  reason: text("reason"),
+  status: salesMessageStatus("status").notNull().default("pendente"),
+  approvalId: uuid("approval_id").references(() => approvals.id),
+  agentTaskId: uuid("agent_task_id"),
+  preparedByAgent: text("prepared_by_agent"),
+  approvedBy: uuid("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  discardReason: text("discard_reason"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  sentBy: uuid("sent_by").references(() => users.id),
+  /** outlook (enviada pelo sistema) | pessoa (enviada por alguém e registrada) | fora (contato feito sem passar por aqui) */
+  sentVia: text("sent_via"),
+  error: text("error"),
+  repliedAt: timestamp("replied_at", { withTimezone: true }),
+  replyText: text("reply_text"),
+  replyOutcome: salesReplyOutcome("reply_outcome"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index("sales_messages_status_idx").on(t.status, t.createdAt),
+  index("sales_messages_opp_idx").on(t.opportunityId, t.createdAt),
+  index("sales_messages_company_idx").on(t.companyId, t.sentAt),
+  // Uma mensagem em aberto por empresa: nunca duas mensagens para a mesma empresa ao mesmo tempo.
+  uniqueIndex("sales_messages_open_uq").on(t.companyId).where(sql`${t.status} in ('pendente','aprovada','enviando')`),
+]);

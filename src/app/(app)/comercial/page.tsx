@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Plus, Search, Settings2, Upload } from "lucide-react";
+import { BarChart3, Plus, Search, Send, Settings2, Upload } from "lucide-react";
 import { requirePage } from "@/server/web/session";
 import { getDb } from "@/server/db/client";
 import { getPipelineBoard, staleOpportunities } from "@/server/modules/crm";
@@ -30,6 +30,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Comercial" subtitle={`${openCount} oportunidade(s) em aberto · ${formatBRL(openValue)} em negociação${all ? "" : " · mostrando as suas"}`}
         actions={<>
+          <ButtonLink variant="secondary" href="/comercial/vendas"><Send size={15} />Vendas do dia</ButtonLink>
           <ButtonLink variant="ghost" href="/comercial/resultados"><BarChart3 size={15} />Resultados</ButtonLink>
           {can(actor, "crm.edit") && can(actor, "clients.create") && <ButtonLink variant="ghost" href="/comercial/importar"><Upload size={15} />Importar leads</ButtonLink>}
           {can(actor, "crm.configure") && <ButtonLink variant="ghost" href="/comercial/etapas"><Settings2 size={15} />Etapas</ButtonLink>}

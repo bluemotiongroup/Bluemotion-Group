@@ -13,6 +13,7 @@ Mostra o que precisa da sua atenção agora (tarefas atrasadas, propostas sem re
 2. **Na ficha do cliente:** adicione contatos (com a base de contato, para a LGPD) e registre ligações, reuniões e visitas no histórico.
 3. **Oportunidade:** pela ficha ou em **Comercial → Nova oportunidade**. Informe valor estimado, frentes (audiovisual, eventos…) e a próxima ação com data.
 4. **Funil (Comercial):** arraste o cartão entre etapas (no celular, use o seletor do cartão). Para marcar como perdida, o motivo é obrigatório.
+   **Vendas do dia (Comercial):** todo dia útil, a partir das 8h, leia as mensagens que o agente escreveu, ajuste, aprove e envie. Toque em **Já enviei** para agendar o retorno e em **Respondeu** quando a empresa responder.
 5. **Preparar proposta:** pela oportunidade. Escolha itens do catálogo ou itens livres, informe quantidade, valor e custo (o custo é interno). O total e a margem aparecem ao vivo.
 6. **Enviar para aprovação:** quem tem permissão aprova ou devolve com observação, pela proposta ou pela central de **Aprovações**.
 7. **Aprovada:** baixe o **PDF** (sem custos e margens), envie ao cliente e clique **Registrar envio ao cliente**.

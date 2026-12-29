@@ -11,6 +11,10 @@ import { audit } from "../audit";
 import { logger } from "../logger";
 import { NotFoundError } from "../errors";
 import { ROUTINE_HANDLERS } from "../agents/routines";
+import { BUSINESS_DAY_ONLY } from "./definitions";
+import { isHoliday } from "../sales/calendar";
+import { SALES_PATH, pickToday, salesCounts, weekStart, weeklyTarget } from "../sales/messages";
+import { checkReplies } from "../sales/outlook";
 import { processPendingConversations, runFollowups } from "../whatsapp/conversations";
 import { expireUnpaid, offlineScreens, processPendingReviews } from "../media/bookings";
 
@@ -65,6 +69,26 @@ const handlers: Record<string, Handler> = {
       if (await notify(tx, { userId: r.ownerId, kind: "next_action_due", title: `${late ? "Ação atrasada" : "Ação de hoje"}: ${r.companyName}`, body: r.nextAction ?? r.title, link: `/comercial/${r.id}`, entityType: "opportunity", entityId: r.id, dedupeKey: `proxima-acao:${r.id}:${r.nextActionDate}:${today}` })) n++;
     }
     return { notificacoes: n, itens: rows.length };
+  },
+
+  // Fora da transação: cada resposta é gravada por conta própria, e a leitura chama o Outlook.
+  "comercial.verificar_respostas": async () => { const r = await checkReplies(getDb()); return { notificacoes: r.respostas, itens: r.verificadas, detalhes: r }; },
+
+  "comercial.resumo_vendas": async (tx) => {
+    const today = todayISO(tz());
+    const [d, week, target, { stock }] = await Promise.all([salesCounts(tx, today, today), salesCounts(tx, weekStart(today), today), weeklyTarget(tx), pickToday(tx, { novas: 0, retornos: 0 })]);
+    if (!d.prepared && !d.sent && !d.replies && !d.pending && !d.ready && !week.sent) return { notificacoes: 0, itens: 0, detalhes: { motivo: "Sem movimento de vendas" } };
+    const body = [
+      `Hoje: ${d.prepared} preparada(s), ${d.approved} aprovada(s), ${d.sent} enviada(s), ${d.replies} resposta(s).`,
+      `Esperando você: ${d.pending} para aprovar e ${d.ready} aprovada(s) sem envio registrado.`,
+      `Na semana: ${week.sent} enviada(s), ${week.replies} resposta(s), ${week.meetings} reunião(ões). Meta: ${target} primeiros contatos.`,
+      `Empresas sem primeiro contato: ${stock}.`,
+    ].join("\n");
+    let n = 0;
+    for (const u of await usersWithPermission(tx, "approvals.decide")) {
+      if (await notify(tx, { userId: u.id, kind: "sales_summary", title: `Vendas do dia — ${today.split("-").reverse().join("/")}`, body, link: SALES_PATH, dedupeKey: `resumo-vendas:${u.id}:${today}` })) n++;
+    }
+    return { notificacoes: n, itens: d.sent, detalhes: { resumo: body } };
   },
 
   "operacoes.tarefas_atrasadas": async (tx) => {
@@ -151,7 +175,8 @@ export async function runAutomation(key: string, trigger: "schedule" | "manual" 
   const [a] = await db.select().from(automations).where(eq(automations.key, key));
   if (!a) throw new NotFoundError(`Automação ${key} não encontrada`);
   const handler = handlers[key];
-  const skip = (await areAutomationsPaused(db)) ? "Automações pausadas pelo interruptor geral" : !a.enabled && trigger === "schedule" ? "Automação desativada" : !handler ? "Sem implementação" : null;
+  const skip = (await areAutomationsPaused(db)) ? "Automações pausadas pelo interruptor geral" : !a.enabled && trigger === "schedule" ? "Automação desativada" : !handler ? "Sem implementação"
+    : trigger === "schedule" && BUSINESS_DAY_ONLY.includes(key) && isHoliday(todayISO(tz())) ? "Feriado nacional" : null;
   const [run] = await db.insert(automationRuns).values({ automationId: a.id, trigger: actor ? `${trigger}:${actor.name}` : trigger, status: skip ? "skipped" : "running", result: skip ? { motivo: skip } : null, finishedAt: skip ? new Date() : null }).returning();
   if (skip) {
     await db.update(automations).set({ lastRunAt: new Date(), lastStatus: "skipped" }).where(eq(automations.id, a.id));

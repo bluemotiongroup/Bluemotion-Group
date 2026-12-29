@@ -9,6 +9,7 @@ import { NotFoundError } from "../errors";
 export const DEFAULT_POLICIES: { actionType: string; description: string; approverPermission: Permission; requiresApproval: boolean }[] = [
   { actionType: "proposal.approve", description: "Aprovação interna de proposta antes do envio ao cliente", approverPermission: "proposals.approve", requiresApproval: true },
   { actionType: "email.send", description: "Envio de e-mail externo pelo sistema (Outlook)", approverPermission: "email.send", requiresApproval: true },
+  { actionType: "sales.message", description: "Mensagem de venda para uma empresa (Vendas do dia), aprovada uma a uma", approverPermission: "approvals.decide", requiresApproval: true },
   { actionType: "agent.sensitive_action", description: "Ação sensível preparada por agente de IA (Jarvis)", approverPermission: "jarvis.authorize_agents", requiresApproval: true },
   { actionType: "record.delete", description: "Exclusão de registros solicitada por IA ou automação", approverPermission: "approvals.decide", requiresApproval: true },
   { actionType: "calendar.create_external", description: "Convite de agenda com participantes externos", approverPermission: "approvals.decide", requiresApproval: true },

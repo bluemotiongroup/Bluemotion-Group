@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.18.0] — 2026-12-29 — Vendas do dia
+### Adicionado
+- **Vendas do dia** (`/comercial/vendas`, `docs/VENDAS_DIARIAS.md`): fila das mensagens escritas pelo Agente Comercial, com aprovação uma a uma, edição, envio registrado, retornos, respostas e meta semanal ajustável. Feita para o celular.
+- Tabela `sales_messages` e descadastro da empresa (`companies.contact_opt_out_at`). Migração `0010`, só aditiva.
+- Ferramentas `fichas_de_venda`, `preparar_mensagem_venda`, `vendas_do_dia` e `cadastrar_empresa_prospectada`. Nenhuma envia.
+- Automações: prospecção diária com fonte pública, leitura de respostas no Outlook e resumo das vendas às 18h.
+- Envio pelo Outlook de quem aprova, quando o Microsoft 365 estiver conectado.
+### Alterado
+- A rotina das 8h passa a escolher as empresas por regras (respostas, retornos vencidos, primeiros contatos) e a gravar mensagens para aprovação. Antes, virava uma tarefa de texto, sem registro de envio, e as mesmas oportunidades voltavam todo dia.
+- Nome e descrição das automações acompanham o código a cada versão; horário e liga/desliga ajustados na tela são preservados.
+
 ## [0.17.0] — 2026-12-17 — Identidade Luz Lunar
 ### Adicionado
 - **Logo oficial da Bluemotion em toda a plataforma** (`docs/IDENTIDADE_VISUAL.md`): o arquivo enviado pelo dono (`public/marca/bluemotion-logo.png`) entra sem alteração no menu lateral, no topo do celular, no login, na redefinição de senha, no carregamento e na abertura da sede, no filme Bluemotion Experience, na página pública de anúncios, no player das telas de LED, no 404 e na tela de erro geral, no cabeçalho do PDF da proposta (logo embutida no servidor: `src/server/brand/logo.ts`) e na sede 3D (painéis das salas, tela da recepção, letreiro da marquise, totem da praça e abrigo de ônibus). O símbolo (a lua), recortado do mesmo arquivo, vira o ícone do navegador e a marca do menu recolhido. Como o wordmark é branco, sobre superfícies claras a logo vai numa faixa ou placa escura, sem recolorir.

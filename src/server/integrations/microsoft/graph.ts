@@ -40,6 +40,14 @@ export const graph = {
     return r.value.map((m) => ({ id: m.id, assunto: m.subject, de: m.from?.emailAddress?.address, recebido: m.receivedDateTime, previa: m.bodyPreview, anexos: m.hasAttachments, link: m.webLink }));
   },
 
+  /** Mensagens recebidas de um endereço desde um momento, da mais antiga para a mais nova, em texto puro. */
+  messagesFrom: async (t: string, address: string, since: Date) => {
+    const filter = `receivedDateTime ge ${since.toISOString()} and from/emailAddress/address eq '${address.replace(/'/g, "''")}'`;
+    const r = await graphFetch<{ value: any[] }>(t, `/me/messages?$filter=${encodeURIComponent(filter)}&$orderby=receivedDateTime&$top=5&$select=id,subject,receivedDateTime,bodyPreview,uniqueBody`,
+      { headers: { Prefer: `outlook.timezone="UTC", outlook.body-content-type="text"` } });
+    return r.value.map((m) => ({ id: m.id as string, subject: String(m.subject ?? ""), receivedAt: String(m.receivedDateTime), text: String(m.uniqueBody?.content || m.bodyPreview || "").trim() }));
+  },
+
   createDraft: (t: string, m: { to: string[]; subject: string; html: string }) =>
     graphFetch<{ id: string; webLink: string }>(t, "/me/messages", { method: "POST", body: JSON.stringify({ subject: m.subject, body: { contentType: "HTML", content: m.html }, toRecipients: recipients(m.to) }) }),
 
