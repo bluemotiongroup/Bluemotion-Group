@@ -76,13 +76,13 @@ const handlers: Record<string, Handler> = {
 
   "comercial.resumo_vendas": async (tx) => {
     const today = todayISO(tz());
-    const [d, week, target, { stock }] = await Promise.all([salesCounts(tx, today, today), salesCounts(tx, weekStart(today), today), weeklyTarget(tx), pickToday(tx, { novas: 0, retornos: 0 })]);
+    const [d, week, target, { stock, noChannel }] = await Promise.all([salesCounts(tx, today, today), salesCounts(tx, weekStart(today), today), weeklyTarget(tx), pickToday(tx, { novas: 0, retornos: 0 })]);
     if (!d.prepared && !d.sent && !d.replies && !d.pending && !d.ready && !week.sent) return { notificacoes: 0, itens: 0, detalhes: { motivo: "Sem movimento de vendas" } };
     const body = [
       `Hoje: ${d.prepared} preparada(s), ${d.approved} aprovada(s), ${d.sent} enviada(s), ${d.replies} resposta(s).`,
       `Esperando você: ${d.pending} para aprovar e ${d.ready} aprovada(s) sem envio registrado.`,
       `Na semana: ${week.sent} enviada(s), ${week.replies} resposta(s), ${week.meetings} reunião(ões). Meta: ${target} primeiros contatos.`,
-      `Empresas sem primeiro contato: ${stock}.`,
+      `Empresas sem primeiro contato: ${stock}.${noChannel.length ? ` Outras ${noChannel.length} esperam um contato no cadastro.` : ""}`,
     ].join("\n");
     let n = 0;
     for (const u of await usersWithPermission(tx, "approvals.decide")) {

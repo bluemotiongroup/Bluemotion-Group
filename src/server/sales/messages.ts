@@ -56,6 +56,8 @@ async function openOpportunities(tx: Tx, only?: string[]) {
   const msgs = await tx.select().from(salesMessages).where(inArray(salesMessages.companyId, companyIds)).orderBy(asc(salesMessages.createdAt));
   const notes = await tx.selectDistinct({ id: activities.opportunityId }).from(activities).where(and(inArray(activities.opportunityId, rows.map((r) => r.o.id)), eq(activities.subject, TRIGGER_NOTE)));
   const triggered = new Set(notes.map((n) => n.id));
+  const withEmail = (await tx.selectDistinct({ id: contacts.companyId }).from(contacts).where(and(inArray(contacts.companyId, companyIds), isNull(contacts.deletedAt), isNotNull(contacts.email)))).map((x) => x.id);
+  const reachable = new Set([...withEmail, ...rows.filter((r) => r.c.email || r.c.website || r.c.phone).map((r) => r.c.id)]);
   const today = todayISO();
   return rows.map((r) => {
     const company = msgs.filter((m) => m.companyId === r.c.id);
@@ -64,7 +66,7 @@ async function openOpportunities(tx: Tx, only?: string[]) {
     const busy = company.some((m) => m.opportunityId !== r.o.id && (OPEN.includes(m.status) || (m.status === "enviada" && !m.repliedAt && m.sentAt! > new Date(Date.now() - 10 * 86400_000))));
     const move: Move = busy ? { blocked: "Já há conversa em andamento com esta empresa em outra oportunidade" }
       : nextMove({ stageKey: r.stageKey, stageKind: r.stageKind, nextActionDate: r.o.nextActionDate, optedOut: !!r.c.contactOptOutAt, today, messages: own });
-    return { ...r, messages: own, move, hasTrigger: triggered.has(r.o.id) };
+    return { ...r, messages: own, move, hasTrigger: triggered.has(r.o.id), reachable: reachable.has(r.c.id), email: r.c.email ?? (withEmail.includes(r.c.id) ? "contato" : null) };
   });
 }
 
@@ -101,14 +103,20 @@ export async function newContactsToday(tx: Tx, today = todayISO()): Promise<numb
 
 export type PickLimits = { novas?: number; retornos?: number };
 
-/** Escolhe as empresas do dia: primeiro quem respondeu, depois os retornos vencidos e, por fim, os primeiros contatos mais promissores. */
-export async function pickToday(tx: Tx, limits: PickLimits = {}): Promise<{ picks: Pick[]; stock: number }> {
+export type NoChannel = { companyId: string; company: string; opportunityId: string; client: boolean };
+
+/**
+ * Escolhe as empresas do dia: primeiro quem respondeu, depois os retornos vencidos e, por fim, os primeiros contatos
+ * mais promissores (quem já foi cliente vem antes). Empresa sem canal oficial não ocupa vaga: volta em `noChannel`.
+ */
+export async function pickToday(tx: Tx, limits: PickLimits = {}): Promise<{ picks: Pick[]; stock: number; noChannel: NoChannel[] }> {
   const novas = Math.max(0, limits.novas ?? await newContactsToday(tx));
   const retornos = Math.max(0, Number(limits.retornos ?? DEFAULT_FOLLOW_UPS_PER_DAY));
-  const all = (await openOpportunities(tx)).filter((r) => canMove(r.move));
+  const movable = (await openOpportunities(tx)).filter((r) => canMove(r.move));
+  const all = movable.filter((r) => r.reachable);
   const of = (...kinds: Kind[]) => all.filter((r) => canMove(r.move) && kinds.includes(r.move.kind));
   const byDate = (a: (typeof all)[number], b: (typeof all)[number]) => (a.o.nextActionDate ?? "").localeCompare(b.o.nextActionDate ?? "");
-  const score = (r: (typeof all)[number]) => leadScore({ isStrategic: r.c.isStrategic, email: r.c.email, website: r.c.website, phone: r.c.phone, hasTrigger: r.hasTrigger, valueCents: r.o.estimatedValueCents });
+  const score = (r: (typeof all)[number]) => leadScore({ isClient: r.c.status === "client", isStrategic: r.c.isStrategic, email: r.email, website: r.c.website, phone: r.c.phone, hasTrigger: r.hasTrigger, valueCents: r.o.estimatedValueCents });
   const first = of("primeiro_contato").sort((a, b) => score(b) - score(a));
   const chosen = [...of("resposta"), ...of("retorno", "retomada").sort(byDate).slice(0, retornos), ...first.slice(0, novas)];
   const seen = new Set<string>();
@@ -118,7 +126,9 @@ export async function pickToday(tx: Tx, limits: PickLimits = {}): Promise<{ pick
     seen.add(r.c.id);
     picks.push({ opportunityId: r.o.id, companyId: r.c.id, company: r.c.name, number: r.o.number, title: r.o.title, nextAction: r.o.nextAction, ...r.move });
   }
-  return { picks, stock: new Set(first.map((r) => r.c.id)).size };
+  const missing = new Map(movable.filter((r) => !r.reachable).map((r) => [r.c.id, { companyId: r.c.id, company: r.c.name, opportunityId: r.o.id, client: r.c.status === "client" }]));
+  const noChannel = [...missing.values()].sort((a, b) => Number(b.client) - Number(a.client) || a.company.localeCompare(b.company, "pt-BR"));
+  return { picks, stock: new Set(first.map((r) => r.c.id)).size, noChannel };
 }
 
 /** Uma oportunidade específica (reescrever, responder), se houver próximo passo. */
@@ -139,7 +149,7 @@ export async function salesBriefs(tx: Tx, actor: Actor, ids: string[]) {
     const acts = await tx.select({ type: activities.type, subject: activities.subject, body: activities.body, at: activities.occurredAt }).from(activities)
       .where(and(eq(activities.opportunityId, r.o.id), inArray(activities.type, ["note", "call", "meeting", "email", "whatsapp", "visit"]))).orderBy(desc(activities.occurredAt)).limit(8);
     out.push({
-      oportunidadeId: r.o.id, empresa: r.c.name, segmento: r.c.segment, cidade: r.c.city, oportunidade: r.o.title, etapa: r.stageName, frentes: r.o.businessLines,
+      oportunidadeId: r.o.id, empresa: r.c.name, segmento: r.c.segment, cidade: r.c.city, jaFoiCliente: r.c.status === "client", oportunidade: r.o.title, etapa: r.stageName, frentes: r.o.businessLines,
       proximoPasso: canMove(r.move) ? { tipo: r.move.kind, mensagemNumero: r.move.step, motivo: r.move.reason } : { bloqueada: r.move.blocked },
       canal: ch.channel === "sem_canal" ? "nenhum canal oficial cadastrado" : ch.channel,
       historico: acts.map((a) => ({ tipo: a.type, quando: formatDate(a.at), assunto: a.subject, texto: a.body?.slice(0, 900) ?? null })),
@@ -433,8 +443,8 @@ export async function salesDesk(tx: Tx, actor: Actor) {
   const isOpen = new Set(open.map((r) => r.m.opportunityId));
   const waiting = lastSent.filter((r) => !r.m.repliedAt);
   const replied = lastSent.filter((r) => r.m.repliedAt && !isOpen.has(r.m.opportunityId) && !HUMAN_STAGES.includes(r.stageKey) && !(r.m.replyOutcome === "mais_tarde" && (r.nextActionDate ?? "") > todayISO()));
-  const [{ stock }, target] = await Promise.all([pickToday(tx, { novas: 0, retornos: 0 }), weeklyTarget(tx)]);
-  return { pending: withNote.filter((r) => r.m.status === "pendente"), ready: withNote.filter((r) => r.m.status !== "pendente"), waiting, replied, stock, target };
+  const [{ stock, noChannel }, target] = await Promise.all([pickToday(tx, { novas: 0, retornos: 0 }), weeklyTarget(tx)]);
+  return { pending: withNote.filter((r) => r.m.status === "pendente"), ready: withNote.filter((r) => r.m.status !== "pendente"), waiting, replied, stock, noChannel: mine ? [] : noChannel, target };
 }
 
 /** Contagens entre duas datas (dias de São Paulo, fim inclusivo). */

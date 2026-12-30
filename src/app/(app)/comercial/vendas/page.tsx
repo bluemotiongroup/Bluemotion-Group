@@ -66,7 +66,7 @@ export default async function SalesDay() {
           <Stat label="Para aprovar" value={d.pending.length} tone={d.pending.length ? "pending" : undefined} />
           <Stat label="Enviadas na semana" value={week.sent} />
           <Stat label="Respostas na semana" value={week.replies} tone={week.replies ? "done" : undefined} note={week.meetings ? `${week.meetings} reunião(ões)` : undefined} />
-          <Stat label="Sem primeiro contato" value={d.stock} note="empresas na fila" />
+          <Stat label="Sem primeiro contato" value={d.stock} note={d.noChannel.length ? `prontas; ${d.noChannel.length} sem contato` : "empresas na fila"} />
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-ink-2">
           <span>Meta de primeiros contatos por semana:</span>
@@ -105,6 +105,19 @@ export default async function SalesDay() {
               {editable && <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4"><AnsweredButton id={r.m.id} /><ReplyButton id={r.m.id} label="Classificar" text={r.m.replyText} today={today} /></div>}
             </Panel></li>
           ))}</ul>
+        </section>
+      )}
+
+      {d.noChannel.length > 0 && (
+        <section aria-labelledby="sem-contato">
+          <h2 id="sem-contato" className="mb-1 text-lg font-semibold">Falta o contato ({d.noChannel.length})</h2>
+          <p className="mb-3 text-sm text-ink-2">O agente só escreve quando há um e-mail, uma página ou um telefone da empresa no cadastro. Quem já foi cliente vem primeiro.</p>
+          <Panel padded={false}><ul>{d.noChannel.map((c) => (
+            <li key={c.companyId} className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0">
+              <span className="min-w-0"><Link href={`/comercial/${c.opportunityId}`} className="block font-semibold hover:underline">{c.company}</Link>{c.client && <span className="text-[13px] text-ink-3">Já foi cliente</span>}</span>
+              {can(actor, "clients.edit") && <Link href={`/clientes/${c.companyId}/editar`} className="text-sm font-semibold underline">Informar contato</Link>}
+            </li>
+          ))}</ul></Panel>
         </section>
       )}
 

@@ -32,3 +32,7 @@ Em feriado nacional a rotina, a prospecção e o resumo não rodam.
 ## Limites conhecidos
 - A leitura de respostas procura pelo endereço que recebeu a mensagem; resposta vinda de outro endereço é registrada à mão.
 - A qualidade dos textos com o modelo real precisa ser medida nos primeiros dias.
+
+## Empresas sem contato
+
+Uma empresa só entra na escolha do dia com um canal oficial no cadastro (e-mail da empresa ou de um contato, página ou telefone). As outras ficam em **Falta o contato**, na mesma tela, com quem já foi cliente primeiro.

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
-import { activities, agentTasks, agents, approvals, companies, integrationConnections, notifications, opportunities, pipelineStages, salesMessages } from "@/server/db/schema";
+import { activities, agentTasks, agents, approvals, companies, contacts, integrationConnections, notifications, opportunities, pipelineStages, salesMessages } from "@/server/db/schema";
 import { setProviderOverride } from "@/server/ai/router";
 import { ensureToolsRegistered } from "@/server/ai/tools";
 import { dispatchAgents } from "@/server/agents/runtime";
@@ -39,9 +39,9 @@ beforeEach(async () => {
 afterEach(async () => { setProviderOverride(null); vi.unstubAllGlobals(); });
 afterAll(() => { for (const k of ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_REDIRECT_URI"]) delete process.env[k]; });
 
-async function lead(o: { nome?: string; email?: string; website?: string; strategic?: boolean; stageKey?: string; nextActionDate?: string } = {}) {
+async function lead(o: { nome?: string; email?: string; website?: string; phone?: string; semCanal?: boolean; cliente?: boolean; strategic?: boolean; stageKey?: string; nextActionDate?: string } = {}) {
   const nome = o.nome ?? `Alfa${uid()} Indústria`;
-  const c = await createCompany(db(), dono, { name: nome, city: "Sumaré", email: o.email, website: o.website, isStrategic: o.strategic });
+  const c = await createCompany(db(), dono, { name: nome, city: "Sumaré", email: o.email, website: o.website, phone: o.phone ?? (o.semCanal || o.email || o.website ? undefined : "(19) 3333-0000"), isStrategic: o.strategic, status: o.cliente ? "client" : "lead" });
   const opp = await createOpportunity(db(), dono, { title: `Lançamento — ${nome}`, companyId: c.id, stageKey: o.stageKey, nextActionDate: o.nextActionDate ?? todayISO() });
   await db().insert(activities).values({ companyId: c.id, opportunityId: opp.id, type: "note", subject: "Qualificação da prospecção", body: "Gatilho público: nova unidade\nFonte: https://exemplo.com/x", userId: dono.userId, createdVia: "import" });
   return { c, opp, nome };
@@ -149,7 +149,7 @@ describe("Aprovação e envio", () => {
   });
 
   it("sem canal oficial não aprova; o canal informado vai para o cadastro", async () => {
-    const l = await lead();
+    const l = await lead({ semCanal: true });
     const m = await prepare(l);
     expect(m.channel).toBe("sem_canal");
     await expect(approve(m.id)).rejects.toThrow(/Falta o canal/);
@@ -243,6 +243,19 @@ describe("Retornos, saídas da fila e respostas", () => {
     await reply(e, { resultado: "nao_contatar" });
     expect((await opp(e.opp.id)).stage).toBe("perdido");
     expect((await db().select().from(companies).where(eq(companies.id, e.c.id)))[0].contactOptOutAt).toBeTruthy();
+  });
+
+  it("empresa sem canal não ocupa vaga e aparece para informar o contato; quem já foi cliente vem primeiro", async () => {
+    const semCanal = await lead({ semCanal: true, strategic: true }), antigo = await lead({ semCanal: true, cliente: true });
+    const novo = await lead({ website: "https://novo.test", strategic: true }), cliente = await lead({ phone: "(19) 3333-1111", cliente: true });
+    const r = await pickToday(db(), { novas: 2 });
+    expect(r.picks.map((p) => p.company)).toEqual([cliente.nome, novo.nome]);
+    expect(r.stock).toBe(2);
+    expect(r.noChannel.map((c) => [c.company, c.client])).toEqual([[antigo.nome, true], [semCanal.nome, false]]);
+    expect((await salesDesk(db(), dono)).noChannel).toHaveLength(2);
+    // Um contato com e-mail também vale como canal.
+    await db().insert(contacts).values({ companyId: antigo.c.id, name: "Compras", email: "compras@antigo.test" });
+    expect((await pickToday(db(), { novas: 1 })).picks[0].company).toBe(antigo.nome);
   });
 
   it("descadastro vale para a empresa inteira, em qualquer etapa", async () => {

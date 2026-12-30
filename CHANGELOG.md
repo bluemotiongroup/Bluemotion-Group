@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.18.1] — 2026-12-30 — Só entra na fila quem tem contato
+### Alterado
+
+- A rotina das 8h deixa de gastar vaga com empresa sem e-mail, página ou telefone cadastrado. Essas empresas aparecem em **Falta o contato**, com atalho para o cadastro.
+- Quem já foi cliente vem antes no primeiro contato, e o agente escreve lembrando o trabalho feito, sem se apresentar do zero.
+- O agente não afirma mais a fase de vendas da empresa quando ela não está na ficha.
+- O resumo das 18h conta quantas empresas esperam um contato.
+
 ## [0.18.0] — 2026-12-29 — Vendas do dia
 ### Adicionado
 - **Vendas do dia** (`/comercial/vendas`, `docs/VENDAS_DIARIAS.md`): fila das mensagens escritas pelo Agente Comercial, com aprovação uma a uma, edição, envio registrado, retornos, respostas e meta semanal ajustável. Feita para o celular.

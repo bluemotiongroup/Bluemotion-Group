@@ -72,8 +72,8 @@ export function nextMove(i: MoveInput): Move {
 }
 
 /** Ordem dos primeiros contatos: prioridade da prospecção, canal que funciona e gatilho público confirmado. */
-export function leadScore(c: { isStrategic: boolean; email: string | null; website: string | null; phone: string | null; hasTrigger: boolean; valueCents: number | null }): number {
-  return (c.isStrategic ? 4 : 0) + (c.email ? 3 : c.website ? 2 : c.phone ? 1 : 0) + (c.hasTrigger ? 3 : 0) + (c.valueCents ? Math.min(2, c.valueCents / 2_500_000) : 0);
+export function leadScore(c: { isClient?: boolean; isStrategic: boolean; email: string | null; website: string | null; phone: string | null; hasTrigger: boolean; valueCents: number | null }): number {
+  return (c.isClient ? 8 : 0) + (c.isStrategic ? 4 : 0) + (c.email ? 3 : c.website ? 2 : c.phone ? 1 : 0) + (c.hasTrigger ? 3 : 0) + (c.valueCents ? Math.min(2, c.valueCents / 2_500_000) : 0);
 }
 
 // ---------------------------------------------------------------------------

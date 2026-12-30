@@ -32,7 +32,7 @@ export const salesTools = [
     run: async ({ tx, actor }) => {
       const d = await salesDesk(tx, actor);
       const row = (r: (typeof d.pending)[number] | (typeof d.waiting)[number]) => ({ empresa: r.company, tipo: r.m.kind, enviadaEm: r.m.sentAt, assunto: r.m.subject });
-      return { esperandoAprovacao: d.pending.map(row), prontasParaEnviar: d.ready.map(row), responderam: d.replied.map(row), semResposta: d.waiting.slice(0, 30).map(row), empresasSemPrimeiroContato: d.stock, metaSemanal: d.target, link: SALES_PATH };
+      return { esperandoAprovacao: d.pending.map(row), prontasParaEnviar: d.ready.map(row), responderam: d.replied.map(row), semResposta: d.waiting.slice(0, 30).map(row), empresasSemPrimeiroContato: d.stock, empresasSemCanal: d.noChannel.map((c) => c.company), metaSemanal: d.target, link: SALES_PATH };
     },
   }),
   defineTool({

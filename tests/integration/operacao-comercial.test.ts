@@ -187,7 +187,7 @@ describe("Rotinas dos agentes", () => {
   it("com trabalho real, cria uma tarefa para o agente certo, com a direção como mandante; não duplica", async () => {
     setProviderOverride({ provider: new ScriptedProvider([]) });
     const vendedor = await makeUser("comercial");
-    const c = await createCompany(db(), vendedor, { name: `Lead Rotina ${uid()}` });
+    const c = await createCompany(db(), vendedor, { name: `Lead Rotina ${uid()}`, phone: "(19) 3333-0000" });
     await createOpportunity(db(), vendedor, { title: "Follow-up de hoje", companyId: c.id, nextAction: "Ligar para confirmar reunião", nextActionDate: "2026-01-02" });
 
     const r1 = await runAutomation("agentes.comercial_diario", "test");
